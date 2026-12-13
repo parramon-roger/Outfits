@@ -1,3 +1,4 @@
+import {t} from './i18n.js';
 // Providers return ONE shape: {now:{t,feels,code,wind}, hours:[{time,t,feels,pop,code}]} (next 12 h, WMO codes).
 const J=u=>fetch(u).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()});
 export const providers={
@@ -10,4 +11,4 @@ export const providers={
 export const getForecast=(p,id='open-meteo')=>providers[id].forecast(p.lat,p.lon);
 export const geocode=async q=>(await J(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=5`)).results||[];
 export const locate=()=>new Promise((res,rej)=>navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>res({name:'Here',lat:p.coords.latitude,lon:p.coords.longitude}),rej,{timeout:8000}):rej(new Error('no geolocation')));
-export const describe=c=>c===0?'Clear':c<=3?'Cloudy':c<=48?'Fog':c<=57?'Drizzle':c<=67?'Rain':c<=77?'Snow':c<=82?'Showers':c<=86?'Snow':'Storm';
+export const describe=c=>t(c===0?'w.clear':c<=3?'w.cloudy':c<=48?'w.fog':c<=57?'w.drizzle':c<=67?'w.rain':c<=77?'w.snow':c<=82?'w.showers':c<=86?'w.snow':'w.storm');

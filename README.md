@@ -53,3 +53,8 @@ Photograph each garment flat or on a hanger against a plain, contrasting backgro
 - On upload the photo is cleaned in the browser (AI background removal via `@imgly/background-removal`, downloaded once, ~40 MB, then cached), cropped and centred on a fixed frame. If it fails, a simple colour-key fallback is used.
 - Hangers attached to the garment may survive the cut. Best results: garment laid flat on a plain floor or bed, or on a plain wall without hanger.
 - **Shop check**: upload a photo of an online item; it shows similar pieces you own and outfits it would fit into.
+
+## Language, styles, accessories (v3)
+- UI in **Catalan** (default) and **English**; toggle with the CA/EN button. Strings live in `web/js/i18n.js`; a new language is one more column.
+- **Styles** (Classic, Minimalist, Old money, Streetwear, Sporty, Smart casual): tag each piece, then pick a style on Today/Outfit. Each style also applies a colour-palette rule (e.g. Minimalist penalises bold colours, Old money penalises very saturated ones).
+- **Accessories** (watch, scarf, gloves, cap, bag, earrings, bracelet, ring, piercing, sunglasses...): up to 3 are added to a suggestion by weather (cold: scarf/gloves/cap; rain: bag; warm and dry: sunglasses/cap) and style. The 3D view ignores accessories for now.
