@@ -21,7 +21,12 @@ const R={
 'check.sub':['Foto o captura d’una peça que vols comprar. Mira amb què combina i què ja tens de semblant.','Photo or screenshot of something you might buy. See what it matches and what you already own.'],
 'choose':['Tria una foto','Choose photo'],'cleaning':['Netejant la foto…','Cleaning photo…'],'verdict':['Veredicte','Verdict'],
 'sim':['Ja tens {n} peça(es) semblant(s): {names}.','You already own {n} similar piece(s): {names}.'],'nosim':['No tens res de semblant.','Nothing similar in your wardrobe.'],
-'works':['Combina amb {a} de {b} peces pel color.','Works with {a} of {b} pieces by colour.'],'noouts':['Afegeix peces de dalt i de baix per veure outfits.','Add tops and bottoms to see outfits.']};
+'works':['Combina amb {a} de {b} peces pel color.','Works with {a} of {b} pieces by colour.'],'noouts':['Afegeix peces de dalt i de baix per veure outfits.','Add tops and bottoms to see outfits.']
+,'warmthhelp':['1 estiu · 2 lleuger · 3 entretemps · 4 hivern · 5 molt d’abric','1 summer · 2 light · 3 mid-season · 4 winter · 5 very warm']
+,'nav.diary':['Registre','Log'],'diary.sub':['Què t’has posat i com t’ha anat.','What you wore and how it went.'],'stats':['Estadístiques','Stats'],'worn':['Més portades','Most worn'],'idle':['Fa 30 dies o més que no les portes','Not worn in 30+ days'],
+'avg':['Valoració mitjana','Average rating'],'logged':['outfits registrats','outfits logged'],'reuse':['Torna-ho a posar','Wear again'],'noday':['Cap outfit aquest dia.','No outfit on this day.'],'rate':['Valora','Rate'],
+'logit':['Registra aquest outfit','Log this outfit'],'date':['Data','Date'],'studio.title':['Vista 3D','3D view'],'studio.hint':['Arrossega per girar, roda o pessiga per fer zoom.','Drag to rotate, scroll or pinch to zoom.'],'back':['Torna a l’outfit','Back to outfit'],
+'brush':['Mida de la goma','Eraser size'],'reset':['Restaura','Reset'],'erasehelp':['Esborra el que sobri (penjador, fons) amb el dit o el ratolí.','Erase leftovers (hanger, background) with finger or mouse.']};
 let L=localStorage.lang||'ca';
 export const lang=()=>L;
 export const setLang=l=>{L=l;localStorage.lang=l};

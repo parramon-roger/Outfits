@@ -29,3 +29,10 @@ export async function standardize(file){
     c=await toCanvas(URL.createObjectURL(await removeBackground(src,{model:'isnet_quint8'})))}
   catch(e){console.warn('bg removal failed, using colour key',e);c=await cutout(src,800)}
   return frame(c).toDataURL('image/png')}
+// Tight crop of the garment (alpha bounding box) so the 2D board can scale pieces by real relative size. Cached per item.
+const TR=new Map();
+export async function trim(it){const src=it.cut||it.photo,k=it.id+src.length;if(TR.has(k))return TR.get(k);
+  const c=await toCanvas(src),W=c.width,H=c.height,a=c.getContext('2d').getImageData(0,0,W,H).data;let x0=W,x1=-1,y0=H,y1=-1;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(a[(y*W+x)*4+3]>40){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+  let r=src;if(x1>=0&&(x1-x0+1<W||y1-y0+1<H)){const o=document.createElement('canvas');o.width=x1-x0+1;o.height=y1-y0+1;o.getContext('2d').drawImage(c,x0,y0,o.width,o.height,0,0,o.width,o.height);r=o.toDataURL('image/png')}
+  TR.set(k,r);return r}

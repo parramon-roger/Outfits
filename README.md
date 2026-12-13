@@ -58,3 +58,10 @@ Photograph each garment flat or on a hanger against a plain, contrasting backgro
 - UI in **Catalan** (default) and **English**; toggle with the CA/EN button. Strings live in `web/js/i18n.js`; a new language is one more column.
 - **Styles** (Classic, Minimalist, Old money, Streetwear, Sporty, Smart casual): tag each piece, then pick a style on Today/Outfit. Each style also applies a colour-palette rule (e.g. Minimalist penalises bold colours, Old money penalises very saturated ones).
 - **Accessories** (watch, scarf, gloves, cap, bag, earrings, bracelet, ring, piercing, sunglasses...): up to 3 are added to a suggestion by weather (cold: scarf/gloves/cap; rain: bag; warm and dry: sunglasses/cap) and style. The 3D view ignores accessories for now.
+
+## Outfit view, 3D, log (v4)
+- **2D outfit** is a stacked flat-lay: sweatshirt, trousers, shoes (+ accessories strip).
+- **3D** is a free "ghost mannequin": every cut-out is inflated into a shell from its own silhouette (`js/garments.js`), stacked and rotatable. No avatar; `js/body.js` (parametric mannequin) is parked for later.
+- **Eraser** in the item form removes leftover hanger/background after the automatic cut-out.
+- **Log** (calendar): log an outfit for a date from the Outfit screen, rate it 1-5, see most-worn and idle pieces. Wear counts feed the stats; they do not change suggestions yet.
+- Studio backdrop and size-accurate 2D board (v5): pieces are cropped tight and scaled by real relative heights.

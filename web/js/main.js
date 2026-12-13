@@ -1,6 +1,6 @@
 import {t,setLang,lang} from './i18n.js';
 import {reload} from './state.js';
-const views={today:()=>import('./views/today.js'),wardrobe:()=>import('./views/wardrobe.js'),studio:()=>import('./views/studio.js'),outfit:()=>import('./views/outfit.js'),check:()=>import('./views/check.js')};
+const views={today:()=>import('./views/today.js'),wardrobe:()=>import('./views/wardrobe.js'),studio:()=>import('./views/studio.js'),outfit:()=>import('./views/outfit.js'),check:()=>import('./views/check.js'),diary:()=>import('./views/diary.js')};
 const el=document.getElementById('view');let cleanup;
 export async function go(name){
   if(!views[name])name='today';

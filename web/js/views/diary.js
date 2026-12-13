@@ -1,0 +1,34 @@
+import {state,reload} from '../state.js';
+import * as db from '../store.js';
+import {board} from '../board.js';
+import {t,lang} from '../i18n.js';
+import {esc} from '../ui.js';
+let ym=new Date(),sel=null;
+const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const setOf=(e,m)=>Object.fromEntries(Object.entries(e.ids).map(([k,id])=>[k,m[id]]).filter(([,v])=>v));
+export function mount(el,{go}){
+  const draw=()=>{
+    const m=Object.fromEntries(state.items.map(i=>[i.id,i])),L=Object.fromEntries(state.log.map(e=>[e.date,e])),lc=lang();
+    const y=ym.getFullYear(),mo=ym.getMonth(),pad=(new Date(y,mo,1).getDay()+6)%7,n=new Date(y,mo+1,0).getDate();
+    const wd=[...Array(7)].map((_,i)=>new Intl.DateTimeFormat(lc,{weekday:'narrow'}).format(new Date(2024,0,1+i)));
+    const cells=[...Array(n)].map((_,i)=>{const d=`${y}-${String(mo+1).padStart(2,'0')}-${String(i+1).padStart(2,'0')}`,e=L[d],s=e&&setOf(e,m),p=s&&(s.outer||s.top||s.bottom);
+      return`<button class="cal ${sel===d?'on':''}" data-d=${d}><b>${i+1}</b>${p?`<img src="${p.cut||p.photo}">`:''}${e?.rating?`<em>${e.rating}★</em>`:''}</button>`}).join('');
+    const cnt={},last={};for(const e of state.log)for(const id of Object.values(e.ids)){cnt[id]=(cnt[id]||0)+1;if(!(last[id]>=e.date))last[id]=e.date}
+    const cut=iso(new Date(Date.now()-30*864e5)),worn=state.items.filter(i=>cnt[i.id]).sort((a,b)=>cnt[b.id]-cnt[a.id]).slice(0,6),idle=state.items.filter(i=>!(last[i.id]>=cut)).slice(0,10);
+    const rated=state.log.filter(e=>e.rating),avg=rated.length?(rated.reduce((a,e)=>a+e.rating,0)/rated.length).toFixed(1):'–';
+    const mini=(l,f)=>`<div class=mini>${l.map(i=>`<figure title="${esc(i.name)}"><img src="${i.cut||i.photo}">${f(i)}</figure>`).join('')||'<span class=mut>–</span>'}</div>`;
+    const e=L[sel];
+    el.innerHTML=`<header><h1>${t('nav.diary')}</h1><p class=mut>${t('diary.sub')}</p></header>
+    <div class=dg><div><div class=bar style="justify-content:space-between;align-items:center;margin-bottom:8px"><button class=btn data-m=-1>‹</button><b style="text-transform:capitalize">${new Intl.DateTimeFormat(lc,{month:'long',year:'numeric'}).format(ym)}</b><button class=btn data-m=1>›</button></div>
+    <div class=calg>${wd.map(x=>`<span class=mut style="text-align:center;font-size:11px">${x}</span>`).join('')}${'<i></i>'.repeat(pad)}${cells}</div></div>
+    <div>${sel?(e?`<div style="height:340px">${board(setOf(e,m))}</div><p>${t('rate')} ${[1,2,3,4,5].map(k=>`<button class="star ${e.rating>=k?'on':''}" data-s=${k}>★</button>`).join('')}</p><div class=row><button class="btn pri" data-reuse=1>${t('reuse')}</button><button class="btn danger" data-del=1>${t('delete')}</button></div>`:`<p class=mut>${t('noday')}</p>`):''}</div></div>
+    <h2>${t('stats')}</h2><div class=cards><div class=card><h3>${t('logged')}</h3><div class=big style="font-size:44px">${state.log.length}</div><p class=mut>${t('avg')}: ${avg}★</p></div>
+    <div class=card><h3>${t('worn')}</h3>${mini(worn,i=>cnt[i.id]+'×')}</div><div class=card><h3>${t('idle')}</h3>${mini(idle,()=>'')}</div></div>`};
+  el.onclick=async ev=>{const b=ev.target.closest('button');if(!b)return;const D=b.dataset,l=state.log.find(x=>x.date===sel);
+    if(D.m){ym=new Date(ym.getFullYear(),ym.getMonth()+ +D.m,1);draw()}
+    else if(D.d){sel=D.d;draw()}
+    else if(D.s){await db.putLog({...l,rating:+D.s});await reload();draw()}
+    else if(D.del){await db.delLog(sel);await reload();draw()}
+    else if(D.reuse){state.outfit={...l.ids};go('outfit')}};
+  draw();
+}

@@ -2,6 +2,7 @@ import {state,reload} from '../state.js';
 import * as db from '../store.js';
 import {standardize,toCanvas,cutout,dominant} from '../image.js';
 import {LOOKS,SUBS} from '../recommend.js';
+import {eraser} from '../editor.js';
 import {t} from '../i18n.js';
 import {esc} from '../ui.js';
 const KEYS=['top','bottom','outer','shoes','acc'],STY=['casual','work','sport','night'],cl=k=>t('cat.'+k);let flt='all';
@@ -25,12 +26,12 @@ function draw(el){
 function form(it,done){
   const n=!it;it=it||{name:'',cat:'top',warmth:2,styles:['casual'],looks:[],rain:false};
   const dlg=document.createElement('dialog');
-  dlg.innerHTML=`<form class=f><h3 style="margin:0">${t(n?'additem':'edititem')}</h3>${it.cut||it.photo?`<img class=pv src="${it.cut||it.photo}">`:''}
+  dlg.innerHTML=`<form class=f><h3 style="margin:0">${t(n?'additem':'edititem')}</h3><div id=ed class=edhost></div><div class=row><label style="flex:1">${t('brush')}<input type=range name=br min=6 max=60 value=22></label><button type=button class=btn id=rs>${t('reset')}</button></div><p class=mut style="font-size:12px">${t('erasehelp')}</p>
   <label>${t('photo')}<input type=file name=photo accept="image/*" ${n?'required':''}></label>
   <label>${t('name')}<input name=name required value="${esc(it.name)}"></label>
   <label>${t('type')}<select name=cat>${KEYS.map(k=>`<option value=${k} ${it.cat===k?'selected':''}>${cl(k)}</option>`).join('')}</select></label>
   <label id=subl ${it.cat==='acc'?'':'hidden'}>${t('sub')}<select name=sub>${SUBS.map(k=>`<option value=${k} ${it.sub===k?'selected':''}>${t('sub.'+k)}</option>`).join('')}</select></label>
-  <label>${t('warmth')} <output>${it.warmth}</output>/5<input type=range name=warmth min=1 max=5 value=${it.warmth}></label>
+  <label>${t('warmth')} <output>${it.warmth}</output>/5<input type=range name=warmth min=1 max=5 value=${it.warmth}></label><p class=mut style="font-size:12px;margin-top:-6px">${t('warmthhelp')}</p>
   <div class=chips>${STY.map(k=>`<label class=chk><input type=checkbox name=st value=${k} ${it.styles.includes(k)?'checked':''}>${t('sty.'+k)}</label>`).join('')}</div>
   <label>${t('looks')}</label><div class=chips>${Object.keys(LOOKS).map(k=>`<label class=chk><input type=checkbox name=lk value=${k} ${(it.looks||[]).includes(k)?'checked':''}>${t('look.'+k)}</label>`).join('')}</div>
   <label class=chk><input type=checkbox name=rain ${it.rain?'checked':''}>${t('rain')}</label>
@@ -40,10 +41,13 @@ function form(it,done){
   const f=dlg.querySelector('form'),close=()=>{dlg.close();dlg.remove()};
   f.warmth.oninput=()=>f.querySelector('output').textContent=f.warmth.value;
   f.cat.onchange=()=>f.querySelector('#subl').hidden=f.cat.value!=='acc';
+  let ed=null;const host=f.querySelector('#ed'),mk=async s=>{ed=await eraser(host,s)};if(it.cut)mk(it.cut);
+  f.photo.onchange=async()=>{const fl=f.photo.files[0];if(!fl)return;host.textContent=t('processing');await mk(await standardize(fl))};
+  f.br.oninput=()=>ed&&ed.size(f.br.value);f.querySelector('#rs').onclick=()=>ed&&ed.reset();
   dlg.querySelector('#x').onclick=close;
   dlg.querySelector('#d')?.addEventListener('click',async()=>{if(confirm(t('confirmdel'))){await db.del(it.id);close();done()}});
   f.onsubmit=async e=>{e.preventDefault();const file=f.photo.files[0];let{cut,color}=it;const sb=f.querySelector('.pri');sb.disabled=true;sb.textContent=t('processing');
-    if(file){cut=await standardize(file);color=dominant(await toCanvas(cut))}
+    if(ed){cut=ed.get();color=dominant(await toCanvas(cut))}
     await db.put({...it,id:it.id||db.uid(),name:f.name.value.trim(),cat:f.cat.value,sub:f.cat.value==='acc'?f.sub.value:undefined,warmth:+f.warmth.value,
       styles:[...f.querySelectorAll('[name=st]:checked')].map(x=>x.value),looks:[...f.querySelectorAll('[name=lk]:checked')].map(x=>x.value),rain:f.rain.checked,dirty:f.dirty.checked,cut,color});
     close();done()};

@@ -1,5 +1,5 @@
 import {state} from '../state.js';
-import {standardize,toCanvas,dominant} from '../image.js';
+import {standardize,toCanvas,dominant,trim} from '../image.js';
 import {recommend,TEMPLATES,clash} from '../recommend.js';
 import {board} from '../board.js';
 import {t} from '../i18n.js';
@@ -18,6 +18,6 @@ export function mount(el){
     <h3 style="margin-top:0">${t('verdict')}</h3><p>${sim.length?t('sim',{n:sim.length,names:sim.map(i=>esc(i.name)).join(', ')}):t('nosim')}</p><p>${t('works',{a:ok.length,b:others.length})}</p></div>
     <div class=recs>${outs.map(([n,s])=>`<div class=rec><h3 style="margin-top:0">${n}</h3><div style="height:260px">${board(s)}</div></div>`).join('')||(cand.cat==='acc'?'':`<p class=mut>${t('noouts')}</p>`)}</div>`};
   $('#ph').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('#res').innerHTML=`<p class=mut>${t('cleaning')}</p>`;
-    const cut=await standardize(f);cand={id:'cand',cat:$('#cat').value,warmth:2,styles:['casual','work','sport','night'],looks:Object.keys({classic:1,minimalist:1,old_money:1,streetwear:1,sporty:1,smart_casual:1}),cut,color:dominant(await toCanvas(cut))};show()};
+    const cut=await standardize(f);cand={id:'cand',cat:$('#cat').value,warmth:2,styles:['casual','work','sport','night'],looks:Object.keys({classic:1,minimalist:1,old_money:1,streetwear:1,sporty:1,smart_casual:1}),cut,color:dominant(await toCanvas(cut))};cand.tr=await trim(cand);show()};
   $('#cat').onchange=()=>cand&&show();
 }
