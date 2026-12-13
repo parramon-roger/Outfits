@@ -1,0 +1,55 @@
+# ● Outfits
+
+Minimal, Nothing / Teenage-Engineering-inspired web app that shows the weather (here + destination, 7-day forecast), manages your wardrobe from photos, suggests outfits, and lets you preview them on a 3D mannequin before getting dressed.
+
+Static PWA: no build step, no backend, no accounts. Runs on PC and phone, and on a Raspberry Pi touchscreen later.
+
+## Features
+- **Today**: current weather and 7-day forecast for your location and a destination. Pick a place + day, pick a template (Casual, Work, Training, Going out, Travel), get 3 ranked outfits.
+- **Wardrobe**: add / edit / delete items with photo, type, warmth (1-5), styles, water-resistance. JSON export/import for backup and sharing. Data stays on each device (IndexedDB).
+- **Studio**: 3D mannequin (male/female, height, weight, build). Pick or auto-suggest an outfit and orbit around it. Photos become stylised 3D garments: parametric shell in the photo's colour plus the background-removed photo wrapped on the front.
+
+## Run locally
+```bash
+python3 -m http.server 8080 -d web      # then open http://localhost:8080
+```
+Open the folder in VS Code and use the *Live Server* extension if you prefer.
+
+## Deploy on GitHub Pages (so your sister can use it)
+1. Create a repo and push this project to `main`.
+2. Settings → Pages → Source: **GitHub Actions**. The workflow in `.github/workflows/pages.yml` publishes `web/`.
+3. Open `https://<user>.github.io/<repo>/` on phone, then *Add to Home Screen* (installable PWA, works offline after first load).
+
+Each person has their own private wardrobe on their own device.
+
+## Raspberry Pi (later)
+```bash
+sudo apt install chromium-browser python3
+./pi/kiosk.sh
+```
+Serves locally and opens Chromium fullscreen. If geolocation is unavailable, type your city in the *Here* search.
+
+## Structure
+```
+web/
+  index.html  manifest.webmanifest  sw.js   PWA shell + offline cache
+  css/style.css                            design tokens and layout
+  js/main.js                               router
+  js/state.js  store.js                    app state, IndexedDB wardrobe
+  js/weather.js                            provider registry (Open-Meteo)
+  js/recommend.js                          stylist rules and templates
+  js/body.js  garments.js  image.js        mannequin, photo to 3D, image helpers
+  js/views/{today,wardrobe,studio}.js      one module per screen
+docs/ARCHITECTURE.md                       design notes and extension points
+pi/kiosk.sh  .github/workflows/pages.yml
+```
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). License: MIT.
+
+## Tips for good 3D results
+Photograph each garment flat or on a hanger against a plain, contrasting background, filling most of the frame.
+
+## Wardrobe photos (v2)
+- One **front photo** per piece is enough for the 2D outfit board and the 3D view. A back photo is only worth adding if you later want exact 3D.
+- On upload the photo is cleaned in the browser (AI background removal via `@imgly/background-removal`, downloaded once, ~40 MB, then cached), cropped and centred on a fixed frame. If it fails, a simple colour-key fallback is used.
+- Hangers attached to the garment may survive the cut. Best results: garment laid flat on a plain floor or bed, or on a plain wall without hanger.
+- **Shop check**: upload a photo of an online item; it shows similar pieces you own and outfits it would fit into.
