@@ -1,41 +1,51 @@
-
 name: Deploy to GitHub Pages
-
 on:
   push:
     branches: [main]
   workflow_dispatch:
-
 permissions:
   contents: read
   pages: write
   id-token: write
-
 concurrency:
   group: pages
   cancel-in-progress: true
-
 jobs:
   deploy:
     runs-on: ubuntu-latest
-
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Configure Pages
-        uses: actions/configure-pages@v5
-
-      - name: Upload website
-        uses: actions/upload-pages-artifact@v4
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
-          path: ./web
-
-      - name: Deploy website
-        id: deployment
-        uses: actions/deploy-pages@v4
-
+          path: web
+      # Known GitHub bug (actions/deploy-pages#451): the artifact is not listed right after upload.
+      # Only the deploy is retried (a second upload would create a duplicate artifact). Remove when fixed upstream.
+      - name: Deploy
+        id: d0
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        continue-on-error: true
+      - name: Wait
+        if: steps.d0.outcome == 'failure'
+        run: sleep 5
+      - name: Deploy (retry 1)
+        id: d1
+        if: steps.d0.outcome == 'failure'
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        continue-on-error: true
+      - name: Wait
+        if: steps.d1.outcome == 'failure'
+        run: sleep 20
+      - name: Deploy (retry 2)
+        id: d2
+        if: steps.d1.outcome == 'failure'
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        continue-on-error: true
+      - name: Wait
+        if: steps.d2.outcome == 'failure'
+        run: sleep 60
+      - name: Deploy (retry 3)
+        if: steps.d2.outcome == 'failure'
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
