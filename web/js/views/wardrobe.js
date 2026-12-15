@@ -19,15 +19,14 @@ function draw(el){
   $('#add').onclick=()=>form(null,redraw);
   el.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{flt=b.dataset.f;draw(el)});
   el.querySelectorAll('.item').forEach(a=>a.onclick=()=>form(state.items.find(i=>i.id===a.dataset.id),redraw));
-  $('#exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(state.items)],{type:'application/json'}));a.download='wardrobe.json';a.click()};
-  $('#imp').onchange=async e=>{try{for(const i of JSON.parse(await e.target.files[0].text()))await db.put(i);redraw()}catch{alert(t('badfile'))}};
+  $('#exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({items:state.items.map(({tr,...i})=>i),log:state.log})],{type:'application/json'}));a.download='wardrobe.json';a.click()};
+  $('#imp').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());for(const i of Array.isArray(d)?d:d.items||[]){const {tr,...x}=i;await db.put(x)}for(const l of d.log||[])await db.putLog(l);redraw()}catch{alert(t('badfile'))}};
   $('#demo')?.addEventListener('click',async()=>{for(const [name,cat,warmth,styles,rain,c,sub] of DEMO){const cv=await cutout(swatch(c));await db.put({id:db.uid(),name,cat,sub,warmth,styles,looks:[],rain:!!rain,cut:cv.toDataURL(),color:dominant(cv)})}redraw()});
 }
 function form(it,done){
   const n=!it;it=it||{name:'',cat:'top',warmth:2,styles:['casual'],looks:[],rain:false};
   const dlg=document.createElement('dialog');
-  dlg.innerHTML=`<form class=f><h3 style="margin:0">${t(n?'additem':'edititem')}</h3><div id=ed class=edhost></div><div class=row><label style="flex:1">${t('brush')}<input type=range name=br min=6 max=60 value=22></label><button type=button class=btn id=rs>${t('reset')}</button></div><p class=mut style="font-size:12px">${t('erasehelp')}</p>
-  <label>${t('photo')}<input type=file name=photo accept="image/*" ${n?'required':''}></label>
+  dlg.innerHTML=`<form class=f><h3 style="margin:0">${t(n?'additem':'edititem')}</h3><label>${t('photo')}<input type=file name=photo accept="image/*" ${n?'required':''}></label><div id=ed class=edhost></div><label>${t('photob')}<input type=file name=photob accept="image/*"></label><div id=edb class=edhost></div><div class=row><label style="flex:1">${t('brush')}<input type=range name=br min=6 max=60 value=22></label><button type=button class=btn id=rs>${t('reset')}</button></div><p class=mut style="font-size:12px">${t('erasehelp')}</p>
   <label>${t('name')}<input name=name required value="${esc(it.name)}"></label>
   <label>${t('type')}<select name=cat>${KEYS.map(k=>`<option value=${k} ${it.cat===k?'selected':''}>${cl(k)}</option>`).join('')}</select></label>
   <label id=subl ${it.cat==='acc'?'':'hidden'}>${t('sub')}<select name=sub>${SUBS.map(k=>`<option value=${k} ${it.sub===k?'selected':''}>${t('sub.'+k)}</option>`).join('')}</select></label>
@@ -43,12 +42,15 @@ function form(it,done){
   f.cat.onchange=()=>f.querySelector('#subl').hidden=f.cat.value!=='acc';
   let ed=null;const host=f.querySelector('#ed'),mk=async s=>{ed=await eraser(host,s)};if(it.cut)mk(it.cut);
   f.photo.onchange=async()=>{const fl=f.photo.files[0];if(!fl)return;host.textContent=t('processing');await mk(await standardize(fl))};
-  f.br.oninput=()=>ed&&ed.size(f.br.value);f.querySelector('#rs').onclick=()=>ed&&ed.reset();
+  let edB=null;const hostB=f.querySelector('#edb'),mkB=async s=>{edB=await eraser(hostB,s)};if(it.cutB)mkB(it.cutB);
+  f.photob.onchange=async()=>{const fl=f.photob.files[0];if(!fl)return;hostB.textContent=t('processing');await mkB(await standardize(fl))};
+  f.br.oninput=()=>{ed&&ed.size(f.br.value);edB&&edB.size(f.br.value)};f.querySelector('#rs').onclick=()=>{ed&&ed.reset();edB&&edB.reset()};
   dlg.querySelector('#x').onclick=close;
   dlg.querySelector('#d')?.addEventListener('click',async()=>{if(confirm(t('confirmdel'))){await db.del(it.id);close();done()}});
   f.onsubmit=async e=>{e.preventDefault();const file=f.photo.files[0];let{cut,color}=it;const sb=f.querySelector('.pri');sb.disabled=true;sb.textContent=t('processing');
     if(ed){cut=ed.get();color=dominant(await toCanvas(cut))}
-    await db.put({...it,id:it.id||db.uid(),name:f.name.value.trim(),cat:f.cat.value,sub:f.cat.value==='acc'?f.sub.value:undefined,warmth:+f.warmth.value,
-      styles:[...f.querySelectorAll('[name=st]:checked')].map(x=>x.value),looks:[...f.querySelectorAll('[name=lk]:checked')].map(x=>x.value),rain:f.rain.checked,dirty:f.dirty.checked,cut,color});
+    let cutB=it.cutB,colorB=it.colorB;if(edB){cutB=edB.get();colorB=dominant(await toCanvas(cutB))}
+    const {tr:_t,...base}=it;await db.put({...base,id:it.id||db.uid(),name:f.name.value.trim(),cat:f.cat.value,sub:f.cat.value==='acc'?f.sub.value:undefined,warmth:+f.warmth.value,
+      styles:[...f.querySelectorAll('[name=st]:checked')].map(x=>x.value),looks:[...f.querySelectorAll('[name=lk]:checked')].map(x=>x.value),rain:f.rain.checked,dirty:f.dirty.checked,cut,color,cutB,colorB});
     close();done()};
 }

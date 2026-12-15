@@ -1,4 +1,4 @@
-import {state,save} from '../state.js';
+import {state,save,lastWorn} from '../state.js';
 import {getForecast,geocode,locate,describe} from '../weather.js';
 import {recommend,note,lookSel,TEMPLATES} from '../recommend.js';
 import {board} from '../board.js';
@@ -19,7 +19,7 @@ export function mount(el,{go}){
     <div class=hours>${f.hours.slice(0,8).map(h=>`<div class=hr><i>${new Date(h.time).getHours()}h</i><b>${Math.round(h.t)}°</b><span>${describe(h.code)}</span><em>${h.pop}%</em></div>`).join('')}</div>`};
   const fit=()=>{const p=cur(),f=p&&fc[p.lat+','+p.lon];if(!f||f.err){$('#fit').innerHTML='';return}
     const h=f.hours.slice(0,8),avg=h.reduce((a,x)=>a+x.feels,0)/h.length;
-    state.cond={feels:avg*.6+Math.min(...h.map(x=>x.feels))*.4,pop:Math.max(...h.map(x=>x.pop)),wind:f.now.wind};
+    state.cond={feels:avg*.6+Math.min(...h.map(x=>x.feels))*.4,pop:Math.max(...h.map(x=>x.pop)),wind:f.now.wind,last:lastWorn()};
     recs=recommend(state.items,state.cond,S.template,3,null,S.look||'');ri=Math.min(ri,Math.max(recs.length-1,0));const r=recs[ri];
     $('#fit').innerHTML=`<div class=chips>${Object.keys(TEMPLATES).map(k=>`<button class="chip ${S.template===k?'on':''}" data-t=${k}>${t('tpl.'+k)}</button>`).join('')}${lookSel(S.look)}</div>`+
     (r?`<div class=bd>${board(r.set)}</div><div class=foot><button class=btn data-n=-1>‹</button><span class=mut>${ri+1}/${recs.length} · ${esc(note(r.set,state.cond))}</span><button class=btn data-n=1>›</button><button class="btn pri" data-pick=1>${t('use')}</button></div>`

@@ -65,3 +65,9 @@ Photograph each garment flat or on a hanger against a plain, contrasting backgro
 - **Eraser** in the item form removes leftover hanger/background after the automatic cut-out.
 - **Log** (calendar): log an outfit for a date from the Outfit screen, rate it 1-5, see most-worn and idle pieces. Wear counts feed the stats; they do not change suggestions yet.
 - Studio backdrop and size-accurate 2D board (v5): pieces are cropped tight and scaled by real relative heights.
+
+## Front/back photos, several outfits a day (v6)
+- Each piece can have a **front** and an optional **back** photo (both cleaned and erasable). The 3D view shows the back photo on the reverse side; "Front / back" flips the outfit. Back colours also count in colour-clash and style rules.
+- The log accepts **several outfits per day** (work, gym, going out, home, other). Old entries were migrated as "other".
+- Suggestions avoid pieces worn in the last 2 days and slightly favour those idle for 30+ days.
+- Backup export now includes the log; importing an old wardrobe-only file still works.
