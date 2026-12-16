@@ -74,3 +74,4 @@ Photograph each garment flat or on a hanger against a plain, contrasting backgro
 
 ## Privacy and security (v7)
 See [docs/PRIVACY.md](docs/PRIVACY.md): local-only data, strict import validation, CSP, rounded location, local three.js, optional encrypted lock, delete-all. Entry point in the app: Wardrobe → Privacy & data.
+- v8: detailed garment types (js/kinds.js: sweatshirt, hoodie, sweater, shirt, jeans, joggers, tracksuit, shorts, coat...). Accessory type is only asked if the item is marked as accessory. Fixed a missing import that blanked the app.

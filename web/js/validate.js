@@ -1,5 +1,6 @@
 // Everything imported from a file is untrusted: keep only known fields with strict shapes (blocks HTML/attribute injection).
 import {LOOKS,SUBS} from './recommend.js';
+import {KINDS} from './kinds.js';
 const ID=/^[\w-]{8,64}$/,IMG=/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/,MAXIMG=4e6;
 const img=v=>typeof v==='string'&&v.length<MAXIMG&&IMG.test(v)?v:undefined;
 const S=(v,n=80)=>typeof v==='string'?v.slice(0,n):'';
@@ -10,7 +11,7 @@ export const CATS=['top','bottom','outer','shoes','acc'],SLOTS=['work','gym','ou
 export function cleanItem(x){
   if(!x||typeof x!=='object'||!ID.test(x.id||'')||!CATS.includes(x.cat))return null;
   const cut=img(x.cut),photo=img(x.photo);if(!cut&&!photo)return null;
-  return{id:x.id,name:S(x.name)||'?',cat:x.cat,sub:SUBS.includes(x.sub)?x.sub:undefined,warmth:Math.round(num(x.warmth,1,5,2)),
+  return{id:x.id,name:S(x.name)||'?',cat:x.cat,kind:KINDS[x.kind]&&KINDS[x.kind].cat===x.cat?x.kind:undefined,sub:SUBS.includes(x.sub)?x.sub:undefined,warmth:Math.round(num(x.warmth,1,5,2)),
     styles:arr(x.styles,['casual','work','sport','night']),looks:arr(x.looks,Object.keys(LOOKS)),rain:!!x.rain,dirty:!!x.dirty,
     cut,photo,color:col(x.color),cutB:img(x.cutB),colorB:col(x.colorB)}}
 export function cleanLog(e){
