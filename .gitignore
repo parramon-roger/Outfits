@@ -2,3 +2,7 @@
 node_modules/
 *.log
 .venv/
+
+# never commit personal exports
+wardrobe*.json
+*.bak

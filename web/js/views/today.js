@@ -36,6 +36,6 @@ export function mount(el,{go}){
   $('#loc').onclick=()=>locate().then(p=>addPlace({...p,name:t('here')})).catch(()=>{$('#q').placeholder=t('blocked')});
   $('#f').onsubmit=async e=>{e.preventDefault();const q=$('#q').value.trim();if(!q)return;
     try{const r=(await geocode(q))[0];if(!r){$('#q').value='';$('#q').placeholder=t('nocity');return}
-      $('#q').value='';addPlace({name:r.name,lat:r.latitude,lon:r.longitude})}catch{$('#q').placeholder=t('searchfail')}};
+      $('#q').value='';addPlace({name:r.name,lat:+r.latitude.toFixed(2),lon:+r.longitude.toFixed(2)})}catch{$('#q').placeholder=t('searchfail')}};
   refresh();
 }

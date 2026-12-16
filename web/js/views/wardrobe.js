@@ -3,24 +3,26 @@ import * as db from '../store.js';
 import {standardize,toCanvas,cutout,dominant} from '../image.js';
 import {LOOKS,SUBS} from '../recommend.js';
 import {eraser} from '../editor.js';
+import {cleanItem,cleanLog} from '../validate.js';
 import {t} from '../i18n.js';
 import {esc} from '../ui.js';
-const KEYS=['top','bottom','outer','shoes','acc'],STY=['casual','work','sport','night'],cl=k=>t('cat.'+k);let flt='all';
+const KEYS=['top','bottom','outer','shoes','acc'],STY=['casual','work','sport','night'],cl=k=>t('cat.'+k);let flt='all',G;
 const DEMO=[['T-shirt blanca','top',1,['casual','sport'],0,'#f1f1ee'],['Camisa negra','top',2,['work','night'],0,'#1c1c1c'],['Dessuadora grisa','top',3,['casual','sport'],0,'#8a8a8a'],['Texans blaus','bottom',3,['casual','night','work'],0,'#243556'],['Pantalons curts','bottom',1,['sport','casual'],0,'#202020'],['Txinos beix','bottom',2,['work','casual'],0,'#c8b79a'],['Impermeable','outer',3,['casual','sport'],1,'#d8402f'],['Abric de llana','outer',5,['work','night'],0,'#3b3b3b'],['Sabatilles blanques','shoes',2,['casual','night'],0,'#ececec'],['Sabates de trail','shoes',2,['sport'],1,'#3d4a3a'],['Bufanda grisa','acc',3,['casual','work'],0,'#777777','scarf'],['Rellotge negre','acc',1,['casual','work','night'],0,'#222222','watch']];
 const swatch=c=>{const k=document.createElement('canvas');k.width=200;k.height=240;const x=k.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,200,240);x.fillStyle=c;x.fillRect(30,30,140,180);return k.toDataURL('image/jpeg',.9)};
-export function mount(el){draw(el)}
+export function mount(el,{go}){G=go;draw(el)}
 function draw(el){
   const list=state.items.filter(i=>flt==='all'||i.cat===flt);
   el.innerHTML=`<header><h1>${t('nav.wardrobe')}</h1><p class=mut>${state.items.length} ${t('items')} · ${t('local')}</p></header>
-  <div class=bar><button class="btn pri" id=add>+ ${t('additem')}</button><button class=btn id=exp>${t('export')}</button><label class=btn style="cursor:pointer">${t('import')}<input type=file id=imp accept=application/json hidden></label>${state.items.length?'':`<button class=btn id=demo>${t('demo')}</button>`}</div>
+  <div class=bar><button class="btn pri" id=add>+ ${t('additem')}</button><button class=btn id=pv>${t('privacy')}</button><button class=btn id=exp>${t('export')}</button><label class=btn style="cursor:pointer">${t('import')}<input type=file id=imp accept=application/json hidden></label>${state.items.length?'':`<button class=btn id=demo>${t('demo')}</button>`}</div>
   <div class=chips>${['all',...KEYS].map(k=>`<button class="chip ${flt===k?'on':''}" data-f=${k}>${k==='all'?t('all'):cl(k)}</button>`).join('')}</div>
   <div class=grid>${list.map(i=>`<article class=item data-id="${i.id}"><img src="${i.cut||i.photo}"><b>${esc(i.name)}</b><span>${i.sub?t('sub.'+i.sub):cl(i.cat)}</span></article>`).join('')||`<p class=mut>${t('empty')}</p>`}</div>`;
   const $=s=>el.querySelector(s),redraw=async()=>{await reload();draw(el)};
   $('#add').onclick=()=>form(null,redraw);
+  $('#pv').onclick=()=>G('privacy');
   el.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{flt=b.dataset.f;draw(el)});
   el.querySelectorAll('.item').forEach(a=>a.onclick=()=>form(state.items.find(i=>i.id===a.dataset.id),redraw));
   $('#exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({items:state.items.map(({tr,...i})=>i),log:state.log})],{type:'application/json'}));a.download='wardrobe.json';a.click()};
-  $('#imp').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());for(const i of Array.isArray(d)?d:d.items||[]){const {tr,...x}=i;await db.put(x)}for(const l of d.log||[])await db.putLog(l);redraw()}catch{alert(t('badfile'))}};
+  $('#imp').onchange=async e=>{try{const f0=e.target.files[0];if(f0.size>150e6)throw 0;const d=JSON.parse(await f0.text());for(const i of(Array.isArray(d)?d:d.items||[]).slice(0,2000)){const c=cleanItem(i);if(c)await db.put(c)}for(const l of(d.log||[]).slice(0,10000)){const c=cleanLog(l);if(c)await db.putLog(c)}redraw()}catch{alert(t('badfile'))}};
   $('#demo')?.addEventListener('click',async()=>{for(const [name,cat,warmth,styles,rain,c,sub] of DEMO){const cv=await cutout(swatch(c));await db.put({id:db.uid(),name,cat,sub,warmth,styles,looks:[],rain:!!rain,cut:cv.toDataURL(),color:dominant(cv)})}redraw()});
 }
 function form(it,done){

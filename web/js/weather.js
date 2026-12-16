@@ -10,5 +10,5 @@ export const providers={
 };
 export const getForecast=(p,id='open-meteo')=>providers[id].forecast(p.lat,p.lon);
 export const geocode=async q=>(await J(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=5`)).results||[];
-export const locate=()=>new Promise((res,rej)=>navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>res({name:'Here',lat:p.coords.latitude,lon:p.coords.longitude}),rej,{timeout:8000}):rej(new Error('no geolocation')));
+export const locate=()=>new Promise((res,rej)=>navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>res({name:'Here',lat:+p.coords.latitude.toFixed(2),lon:+p.coords.longitude.toFixed(2)}),rej,{timeout:8000}):rej(new Error('no geolocation')));
 export const describe=c=>t(c===0?'w.clear':c<=3?'w.cloudy':c<=48?'w.fog':c<=57?'w.drizzle':c<=67?'w.rain':c<=77?'w.snow':c<=82?'w.showers':c<=86?'w.snow':'w.storm');

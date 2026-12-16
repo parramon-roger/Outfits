@@ -71,3 +71,6 @@ Photograph each garment flat or on a hanger against a plain, contrasting backgro
 - The log accepts **several outfits per day** (work, gym, going out, home, other). Old entries were migrated as "other".
 - Suggestions avoid pieces worn in the last 2 days and slightly favour those idle for 30+ days.
 - Backup export now includes the log; importing an old wardrobe-only file still works.
+
+## Privacy and security (v7)
+See [docs/PRIVACY.md](docs/PRIVACY.md): local-only data, strict import validation, CSP, rounded location, local three.js, optional encrypted lock, delete-all. Entry point in the app: Wardrobe → Privacy & data.

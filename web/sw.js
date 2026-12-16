@@ -1,5 +1,5 @@
 // Offline shell: stale-while-revalidate for same-origin files and the three.js CDN. Weather API is never cached.
-const C='outfits-v6';
+const C='outfits-v7';
 self.addEventListener('install',e=>self.skipWaiting());
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>clients.claim())));
 self.addEventListener('fetch',e=>{
