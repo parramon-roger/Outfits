@@ -77,7 +77,7 @@ See [docs/PRIVACY.md](docs/PRIVACY.md): local-only data, strict import validatio
 - v8: detailed garment types (js/kinds.js: sweatshirt, hoodie, sweater, shirt, jeans, joggers, tracksuit, shorts, coat...). Accessory type is only asked if the item is marked as accessory. Fixed a missing import that blanked the app.
 
 ## Capture, real sizes, accessories (v9)
-- **Guided camera** (flat-lay from above, phone level) -> background removal -> auto-straighten by symmetry -> standard frame. Per piece: brand, name, size and optional length in cm; defaults come from type and size (`kinds.js`). The 2D board scales pieces by real length.
+- Upload clean cut-outs (PNG with transparent background, e.g. AI-generated shop-style images): they are kept as they are, only straightened if clearly tilted and framed. Opaque photos get the background removed in the browser (AI), with manual "Plain bg" / "AI" retry buttons. Per piece: brand, name, size and optional length in cm; defaults come from type and size (`kinds.js`). The 2D board scales pieces by real length.
 - Accessories have their own tab and their own "+ Accessory" form; clothing forms never show accessory types.
 - **Android share target**: install the PWA, then Share an image from the browser or a store app -> Outfits opens the add form with it.
 - Storage is requested as persistent; the wardrobe page reminds you to back up after 30 days.
@@ -85,3 +85,6 @@ See [docs/PRIVACY.md](docs/PRIVACY.md): local-only data, strict import validatio
 
 ## Demo wardrobe (v10)
 "Load demo items" loads 8 sample pieces from `web/demo/` (cut-outs with front and back photos). Shoes have a photo view (from above / side / front) so their scale follows the real height of what the photo shows.
+- v11: camera is its own modal dialog above the form (it was inert behind it); background removal first peels plain shop backdrops, then AI (isnet_fp16); manual buttons 'Plain bg' / 'AI' to retry.
+
+- v12: camera feature removed. Transparent PNGs are no longer flattened onto black before processing (that wrecked dark garments). Light garments on light backdrops are no longer eaten by the plain-background mode.

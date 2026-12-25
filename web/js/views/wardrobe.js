@@ -2,7 +2,6 @@ import {state,reload} from '../state.js';
 import * as db from '../store.js';
 import {standardize,straighten,toCanvas,cutout,dominant} from '../image.js';
 import {eraser} from '../editor.js';
-import {capture} from '../camera.js';
 import {LOOKS,SUBS} from '../recommend.js';
 import {cleanItem,cleanLog} from '../validate.js';
 import {KINDS,GROUPS,lenCm} from '../kinds.js';
@@ -36,10 +35,10 @@ function form(it,done,o={}){
   const n=!it,acc=!!o.acc||it?.cat==='acc';
   it=it||{name:'',cat:acc?'acc':'top',kind:acc?undefined:'tshirt',warmth:acc?2:1,styles:acc?['casual','work']:['casual','sport'],looks:[],rain:false};
   const dlg=document.createElement('dialog'),kopt=Object.entries(GROUPS).map(([g,ks])=>`<optgroup label="${cl(g)}">${ks.map(k=>`<option value=${k} ${(it.kind||'tshirt')===k?'selected':''}>${t('kind.'+k)}</option>`).join('')}</optgroup>`).join('');
-  const pic=(nm,cam,lab)=>`<label>${t(lab)}<input type=file name=${nm} accept="image/*"></label><button type=button class=btn id=${cam}>${t('cam')}</button><div id=${cam}h class=edhost></div>`;
+  const pic=(nm,cam,lab)=>`<label>${t(lab)}<input type=file name=${nm} accept="image/*"></label><div id=${cam}h class=edhost></div>`;
   dlg.innerHTML=`<form class=f><h3 style="margin:0">${t(n?'additem':'edititem')} · ${t(acc?'tab.a':'tab.c')}</h3>
   ${pic('photo','cf','photo')}${acc?'':pic('photob','cb','photob')}
-  <div class=row><label style="flex:1">${t('brush')}<input type=range name=br min=6 max=60 value=22></label><button type=button class=btn id=sg>${t('straight')}</button><button type=button class=btn id=rs>${t('reset')}</button></div><p class=mut style="font-size:12px">${t('erasehelp')}</p>
+  <div class=row><label style="flex:1">${t('brush')}<input type=range name=br min=6 max=60 value=22></label><button type=button class=btn id=sg>${t('straight')}</button><button type=button class=btn id=rs>${t('reset')}</button></div><div class=row style="align-items:center"><span class=mut>${t('meth')}</span><button type=button class=btn id=mf>${t('mflat')}</button><button type=button class=btn id=ma>${t('mai')}</button></div><p class=mut style="font-size:12px">${t('erasehelp')}</p>
   <label>${t('name')}<input name=name required value="${esc(it.name)}"></label>
   <div class=row><label style="flex:1">${t('brand')}<input name=brand value="${esc(it.brand||'')}"></label><label style="width:90px">${t('size')}<input name=size list=szl value="${esc(it.size||'')}"></label><label style="width:110px">${t('len')}<input name=len type=number step=.5 min=1 max=250 value="${it.len||''}"></label></div>
   <datalist id=szl>${['XS','S','M','L','XL','XXL'].map(x=>`<option value=${x}>`).join('')}</datalist>
@@ -53,13 +52,13 @@ function form(it,done,o={}){
   document.body.append(dlg);dlg.showModal();
   const f=dlg.querySelector('form'),E=nm=>f.elements.namedItem(nm),q=s=>f.querySelector(s),close=()=>{dlg.close();dlg.remove()};
   let ed=null,edB=null;const mk=async(s,h)=>eraser(q(h),s);
-  const load=async(file,back)=>{q(back?'#cbh':'#cfh').textContent=t('processing');const c=await standardize(file,{straight:!acc});if(back)edB=await mk(c,'#cbh');else ed=await mk(c,'#cfh')};
-  const shoot=async back=>{try{await load(await capture(),back)}catch(e){if(e.message!=='cancel')q('#fm').textContent=t('camfail')}};
+  const src={};const load=async(file,back,mode)=>{src[back?'b':'f']=file;q(back?'#cbh':'#cfh').textContent=t('processing');const c=await standardize(file,{straight:!acc,mode});if(back)edB=await mk(c,'#cbh');else ed=await mk(c,'#cfh')};
   if(it.cut)mk(it.cut,'#cfh').then(x=>ed=x);if(it.cutB&&!acc)mk(it.cutB,'#cbh').then(x=>edB=x);if(o.file)load(o.file,false);
-  E('photo').onchange=()=>E('photo').files[0]&&load(E('photo').files[0],false);q('#cf').onclick=()=>shoot(false);
-  if(!acc){E('photob').onchange=()=>E('photob').files[0]&&load(E('photob').files[0],true);q('#cb').onclick=()=>shoot(true)}
+  E('photo').onchange=()=>E('photo').files[0]&&load(E('photo').files[0],false);
+  if(!acc){E('photob').onchange=()=>E('photob').files[0]&&load(E('photob').files[0],true)}
   E('br').oninput=()=>{ed&&ed.size(E('br').value);edB&&edB.size(E('br').value)};
   q('#rs').onclick=()=>{ed&&ed.reset();edB&&edB.reset()};q('#sg').onclick=()=>{ed&&ed.fix(straighten);edB&&edB.fix(straighten)};
+  const redo2=m=>{src.f&&load(src.f,false,m);src.b&&load(src.b,true,m)};q('#mf').onclick=()=>redo2('flat');q('#ma').onclick=()=>redo2('ai');
   const ph=()=>{const kd=E('kind')?KINDS[E('kind').value]:null;E('len').placeholder=lenCm({cat:acc?'acc':kd.cat,kind:E('kind')?.value,sub:E('sub')?.value,size:E('size').value})};
   E('size').oninput=ph;(E('kind')||E('sub')).addEventListener('change',ph);ph();
   if(!acc)E('kind').addEventListener('change',()=>{const k=KINDS[E('kind').value];E('warmth').value=k.w;q('output').textContent=k.w;E('rain').checked=k.rain;q('#viewl').hidden=k.cat!=='shoes';f.querySelectorAll('[name=st]').forEach(x=>x.checked=k.st.includes(x.value))});

@@ -29,4 +29,11 @@ assert.equal(cleanItem({id:'abcdefgh',cat:'top',cut:'data:image/png;base64,AAAA'
 assert.equal(imgCm({cat:'shoes',kind:'sneakers',view:'front'}),10);assert.equal(imgCm({cat:'shoes',size:'43'}),29.2);
 const {readFileSync,existsSync}=await import('node:fs');const demo=JSON.parse(readFileSync('web/demo/demo.json','utf8'));
 for(const d of demo){assert.ok(KINDS[d.kind]&&existsSync('web/demo/'+d.front)&&existsSync('web/demo/'+d.back),'demo '+d.name)}
+// plain-backdrop peeling: page margin + white card + dark garment -> only the garment stays; textured floor -> untouched
+{const {peelData}=await import('../web/js/image.js');const W2=200,H2=240,p=new Uint8ClampedArray(W2*H2*4);let g=0;
+ for(let y=0;y<H2;y++)for(let x=0;x<W2;x++){const k=(y*W2+x)*4,card=x>=20&&x<180&&y>=20&&y<220,gar=(x>=60&&x<140&&y>=100&&y<200)||(x>=40&&x<160&&y>=60&&y<100),v=gar?20:card?250:190;p[k]=p[k+1]=p[k+2]=v;p[k+3]=255;if(gar)g++}
+ const passes=peelData(p,W2,H2);let left=0;for(let i=3;i<p.length;i+=4)if(p[i]>40)left++;assert.equal(passes,2);assert.equal(left,g,'only the garment remains');
+ let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647,q=new Uint8ClampedArray(W2*H2*4);for(let i=0;i<q.length;i++)q[i]=i%4==3?255:rnd()*255;
+ assert.equal(peelData(q,W2,H2),0,'textured background is left to the AI')}
+{const U=new Uint8ClampedArray(W*W*4);for(let y=0;y<W;y++)for(let x=0;x<W;x++)if(inside(x,y))U[(y*W+x)*4+3]=255;assert.equal(bestAngle(U,W,W,15),0,'an upright symmetric shape is left alone')}
 console.log('smoke ok, straighten angle',ang);process.exit(0);
