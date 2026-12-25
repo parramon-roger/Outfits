@@ -75,3 +75,10 @@ Photograph each garment flat or on a hanger against a plain, contrasting backgro
 ## Privacy and security (v7)
 See [docs/PRIVACY.md](docs/PRIVACY.md): local-only data, strict import validation, CSP, rounded location, local three.js, optional encrypted lock, delete-all. Entry point in the app: Wardrobe → Privacy & data.
 - v8: detailed garment types (js/kinds.js: sweatshirt, hoodie, sweater, shirt, jeans, joggers, tracksuit, shorts, coat...). Accessory type is only asked if the item is marked as accessory. Fixed a missing import that blanked the app.
+
+## Capture, real sizes, accessories (v9)
+- **Guided camera** (flat-lay from above, phone level) -> background removal -> auto-straighten by symmetry -> standard frame. Per piece: brand, name, size and optional length in cm; defaults come from type and size (`kinds.js`). The 2D board scales pieces by real length.
+- Accessories have their own tab and their own "+ Accessory" form; clothing forms never show accessory types.
+- **Android share target**: install the PWA, then Share an image from the browser or a store app -> Outfits opens the add form with it.
+- Storage is requested as persistent; the wardrobe page reminds you to back up after 30 days.
+- `npm test` runs lint (undefined identifiers) and a browser-like smoke test; CI runs it before every deploy.

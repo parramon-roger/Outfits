@@ -6,3 +6,4 @@ node_modules/
 # never commit personal exports
 wardrobe*.json
 *.bak
+node_modules/

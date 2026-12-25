@@ -23,12 +23,12 @@ function frame(c){const x=c.getContext('2d'),{width:W,height:H}=c,p=x.getImageDa
   if(e<a)return c;const w=e-a+1,h=f-b+1,o=document.createElement('canvas');o.width=520;o.height=640;
   const k=Math.min(440/w,540/h);o.getContext('2d').drawImage(c,a,b,w,h,(520-w*k)/2,(640-h*k)/2,w*k,h*k);return o}
 // Photo -> clean cut-out PNG. AI background removal in the browser (downloads a model once); falls back to colour keying.
-export async function standardize(file){
+export async function standardize(file,o={straight:true}){
   const src=await shrink(file,1000);let c;
   try{const {removeBackground}=await import('https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/+esm');
     c=await toCanvas(URL.createObjectURL(await removeBackground(src,{model:'isnet_quint8'})))}
   catch(e){console.warn('bg removal failed, using colour key',e);c=await cutout(src,800)}
-  return frame(c).toDataURL('image/png')}
+  if(o.straight)c=straighten(c);return frame(c).toDataURL('image/png')}
 // Tight crop of the garment (alpha bounding box) so the 2D board can scale pieces by real relative size. Cached per item.
 const TR=new Map();
 export async function trim(it){const src=it.cut||it.photo,k=it.id+src.length;if(TR.has(k))return TR.get(k);
@@ -36,3 +36,19 @@ export async function trim(it){const src=it.cut||it.photo,k=it.id+src.length;if(
   for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(a[(y*W+x)*4+3]>40){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
   let r=src;if(x1>=0&&(x1-x0+1<W||y1-y0+1<H)){const o=document.createElement('canvas');o.width=x1-x0+1;o.height=y1-y0+1;o.getContext('2d').drawImage(c,x0,y0,o.width,o.height,0,0,o.width,o.height);r=o.toDataURL('image/png')}
   TR.set(k,r);return r}
+// Straighten by symmetry: find the rotation (+-maxDeg) that makes the silhouette most mirror-symmetric about its vertical axis.
+export function bestAngle(a,w,h,maxDeg=15){
+  let sx=0,sy=0,n=0;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(a[(y*w+x)*4+3]>60){sx+=x;sy+=y;n++}
+  if(n<50)return 0;const cx=sx/n,cy=sy/n;let best=0,bs=-1;
+  for(let d=-maxDeg;d<=maxDeg;d++){const r=d*Math.PI/180,co=Math.cos(r),si=Math.sin(r),g=new Uint8Array(w*h);let x0=w,x1=0;
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){const dx=x-cx,dy=y-cy,u=Math.round(cx+dx*co+dy*si),v=Math.round(cy-dx*si+dy*co);
+      if(u>=0&&u<w&&v>=0&&v<h&&a[(v*w+u)*4+3]>60){g[y*w+x]=1;if(x<x0)x0=x;if(x>x1)x1=x}}
+    const ax=x0+x1;let I=0,U=0;
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){const j=ax-x,p=g[y*w+x],q=j>=0&&j<w?g[y*w+j]:0;if(p&&q)I++;if(p||q)U++}
+    const s=I/U;if(s>bs){bs=s;best=d}}
+  return best}
+export function straighten(c){
+  const k=140/Math.max(c.width,c.height),w=Math.max(8,c.width*k|0),h=Math.max(8,c.height*k|0),m=document.createElement('canvas');m.width=w;m.height=h;
+  const x=m.getContext('2d');x.drawImage(c,0,0,w,h);const d=bestAngle(x.getImageData(0,0,w,h).data,w,h);if(!d)return c;
+  const r=d*Math.PI/180,W=c.width,H=c.height,nw=Math.ceil(Math.abs(W*Math.cos(r))+Math.abs(H*Math.sin(r))),nh=Math.ceil(Math.abs(W*Math.sin(r))+Math.abs(H*Math.cos(r))),o=document.createElement('canvas');
+  o.width=nw;o.height=nh;const ox=o.getContext('2d');ox.translate(nw/2,nh/2);ox.rotate(r);ox.drawImage(c,-W/2,-H/2);return o}

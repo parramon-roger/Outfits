@@ -11,3 +11,12 @@ export const KINDS={
  sneakers:K('shoes',2,['casual','sport','night']),running:K('shoes',2,['sport']),boots:K('shoes',4,['casual','night']),dressshoes:K('shoes',2,['work','night']),loafers:K('shoes',2,['work','casual']),sandals:K('shoes',1,['casual'])};
 export const GROUPS={top:[],outer:[],bottom:[],shoes:[]};
 for(const [k,v] of Object.entries(KINDS))GROUPS[v.cat].push(k);
+// Real-world size: used to scale pieces against each other. Lengths in cm for size M (top/outer: shoulder to hem; bottom: outseam).
+const LEN={tshirt:70,tank:68,polo:71,sportshirt:70,longsleeve:70,shirt:74,sweater:66,sweatshirt:68,hoodie:69,fleece:68,jacket:68,denimjacket:62,bomber:62,blazer:74,vest:66,windbreaker:70,raincoat:85,coat:100,puffer:75,jeans:104,chinos:102,trousers:104,cargo:104,joggers:100,tracksuit:100,leggings:98,shorts:50,sportshorts:42,skirt:50};
+const SZ={XXS:.9,XS:.94,S:.97,M:1,L:1.03,XL:1.06,XXL:1.09,'3XL':1.12};
+const ACC={watch:5,scarf:30,gloves:24,cap:12,bag:30,earrings:2.5,bracelet:7,ring:2,piercing:1.5,sunglasses:5,other:10};
+export function lenCm(i){
+  if(i.len>0)return i.len;
+  if(i.cat==='acc')return ACC[i.sub]||10;
+  if(i.cat==='shoes'){const e=parseFloat(i.size);return e>=30&&e<=50?+(e*.68).toFixed(1):29}
+  return Math.round((LEN[i.kind]||{top:70,outer:75,bottom:100}[i.cat]||70)*(SZ[String(i.size||'').toUpperCase()]||1))}
