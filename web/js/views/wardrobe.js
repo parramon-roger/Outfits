@@ -9,8 +9,6 @@ import {KINDS,GROUPS,lenCm} from '../kinds.js';
 import {t} from '../i18n.js';
 import {esc} from '../ui.js';
 const STY=['casual','work','sport','night'],cl=k=>t('cat.'+k);let tab='c',flt='all',G;
-const DEMO=[['Samarreta blanca','tshirt','#f1f1ee'],['Camisa negra','shirt','#1c1c1c'],['Dessuadora grisa','hoodie','#8a8a8a'],['Texans blaus','jeans','#243556'],['Pantalons curts','sportshorts','#202020'],['Txinos beix','chinos','#c8b79a'],['Impermeable','raincoat','#d8402f'],['Abric de llana','coat','#3b3b3b'],['Sabatilles blanques','sneakers','#ececec'],['Sabates de trail','running','#3d4a3a'],['Bufanda grisa','@scarf','#777777'],['Rellotge negre','@watch','#222222']];
-const swatch=c=>{const k=document.createElement('canvas');k.width=200;k.height=240;const x=k.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,200,240);x.fillStyle=c;x.fillRect(30,30,140,180);return k.toDataURL('image/jpeg',.9)};
 const redo=async el=>{await reload();draw(el)};
 export function mount(el,{go}){G=go;draw(el);if(state.share){const file=state.share;state.share=null;form(null,()=>redo(el),{file})}}
 function draw(el){
@@ -29,7 +27,10 @@ function draw(el){
   el.querySelectorAll('.item').forEach(a=>a.onclick=()=>form(state.items.find(i=>i.id===a.dataset.id),again));
   $('#exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({items:state.items.map(({tr,...i})=>i),log:state.log})],{type:'application/json'}));a.download='wardrobe.json';a.click();localStorage.lastBackup=Date.now();draw(el)};
   $('#imp').onchange=async e=>{try{const f0=e.target.files[0];if(f0.size>150e6)throw 0;const d=JSON.parse(await f0.text());for(const i of(Array.isArray(d)?d:d.items||[]).slice(0,2000)){const c=cleanItem(i);if(c)await db.put(c)}for(const l of(d.log||[]).slice(0,10000)){const c=cleanLog(l);if(c)await db.putLog(c)}again()}catch{alert(t('badfile'))}};
-  $('#demo')?.addEventListener('click',async()=>{for(const [name,k,c] of DEMO){const a=k[0]==='@',kd=a?null:KINDS[k],cv=await cutout(swatch(c));await db.put({id:db.uid(),name,cat:a?'acc':kd.cat,kind:a?undefined:k,sub:a?k.slice(1):undefined,warmth:a?2:kd.w,styles:a?['casual','work']:kd.st,looks:[],rain:a?false:kd.rain,cut:cv.toDataURL(),color:dominant(cv)})}again()});
+  $('#demo')?.addEventListener('click',async()=>{const png=async u=>(await toCanvas(u)).toDataURL('image/png');
+    for(const d of await(await fetch('demo/demo.json')).json()){const kd=KINDS[d.kind],cut=await png('demo/'+d.front),cutB=await png('demo/'+d.back);
+      await db.put({id:db.uid(),name:d.name,brand:d.brand||'',size:'',cat:kd.cat,kind:d.kind,view:d.view,warmth:d.warmth||kd.w,styles:kd.st,looks:[],rain:kd.rain,cut,color:dominant(await toCanvas(cut)),cutB,colorB:dominant(await toCanvas(cutB))})}
+    again()});
 }
 function form(it,done,o={}){
   const n=!it,acc=!!o.acc||it?.cat==='acc';
@@ -43,7 +44,7 @@ function form(it,done,o={}){
   <div class=row><label style="flex:1">${t('brand')}<input name=brand value="${esc(it.brand||'')}"></label><label style="width:90px">${t('size')}<input name=size list=szl value="${esc(it.size||'')}"></label><label style="width:110px">${t('len')}<input name=len type=number step=.5 min=1 max=250 value="${it.len||''}"></label></div>
   <datalist id=szl>${['XS','S','M','L','XL','XXL'].map(x=>`<option value=${x}>`).join('')}</datalist>
   ${acc?`<label>${t('sub')}<select name=sub>${SUBS.map(k=>`<option value=${k} ${it.sub===k?'selected':''}>${t('sub.'+k)}</option>`).join('')}</select></label>`
-  :`<label>${t('kind')}<select name=kind>${kopt}</select></label><label>${t('warmth')} <output>${it.warmth}</output>/5<input type=range name=warmth min=1 max=5 value=${it.warmth}></label><p class=mut style="font-size:12px;margin-top:-6px">${t('warmthhelp')}</p>`}
+  :`<label>${t('kind')}<select name=kind>${kopt}</select></label><label id=viewl ${it.cat==='shoes'?'':'hidden'}>${t('view')}<select name=view>${['top','side','front'].map(v=>`<option value=${v} ${(it.view||'top')===v?'selected':''}>${t('view.'+v)}</option>`).join('')}</select></label><label>${t('warmth')} <output>${it.warmth}</output>/5<input type=range name=warmth min=1 max=5 value=${it.warmth}></label><p class=mut style="font-size:12px;margin-top:-6px">${t('warmthhelp')}</p>`}
   <div class=chips>${STY.map(k=>`<label class=chk><input type=checkbox name=st value=${k} ${it.styles.includes(k)?'checked':''}>${t('sty.'+k)}</label>`).join('')}</div>
   <label>${t('looks')}</label><div class=chips>${Object.keys(LOOKS).map(k=>`<label class=chk><input type=checkbox name=lk value=${k} ${(it.looks||[]).includes(k)?'checked':''}>${t('look.'+k)}</label>`).join('')}</div>
   ${acc?'':`<label class=chk><input type=checkbox name=rain ${it.rain?'checked':''}>${t('rain')}</label>`}
@@ -61,7 +62,7 @@ function form(it,done,o={}){
   q('#rs').onclick=()=>{ed&&ed.reset();edB&&edB.reset()};q('#sg').onclick=()=>{ed&&ed.fix(straighten);edB&&edB.fix(straighten)};
   const ph=()=>{const kd=E('kind')?KINDS[E('kind').value]:null;E('len').placeholder=lenCm({cat:acc?'acc':kd.cat,kind:E('kind')?.value,sub:E('sub')?.value,size:E('size').value})};
   E('size').oninput=ph;(E('kind')||E('sub')).addEventListener('change',ph);ph();
-  if(!acc)E('kind').addEventListener('change',()=>{const k=KINDS[E('kind').value];E('warmth').value=k.w;q('output').textContent=k.w;E('rain').checked=k.rain;f.querySelectorAll('[name=st]').forEach(x=>x.checked=k.st.includes(x.value))});
+  if(!acc)E('kind').addEventListener('change',()=>{const k=KINDS[E('kind').value];E('warmth').value=k.w;q('output').textContent=k.w;E('rain').checked=k.rain;q('#viewl').hidden=k.cat!=='shoes';f.querySelectorAll('[name=st]').forEach(x=>x.checked=k.st.includes(x.value))});
   if(!acc)E('warmth').oninput=()=>q('output').textContent=E('warmth').value;
   dlg.querySelector('#x').onclick=close;
   dlg.querySelector('#d')?.addEventListener('click',async()=>{if(confirm(t('confirmdel'))){await db.del(it.id);close();done()}});
@@ -71,7 +72,7 @@ function form(it,done,o={}){
     const cut=ed.get(),color=dominant(await toCanvas(cut));let cutB=it.cutB,colorB=it.colorB;if(edB){cutB=edB.get();colorB=dominant(await toCanvas(cutB))}
     const {tr:_t,...base}=it,kd=acc?null:KINDS[E('kind').value];
     await db.put({...base,id:it.id||db.uid(),name:E('name').value.trim(),brand:E('brand').value.trim(),size:E('size').value.trim(),len:E('len').value?+E('len').value:undefined,
-      cat:acc?'acc':kd.cat,kind:acc?undefined:E('kind').value,sub:acc?E('sub').value:undefined,warmth:acc?2:+E('warmth').value,
+      cat:acc?'acc':kd.cat,kind:acc?undefined:E('kind').value,view:acc||kd.cat!=='shoes'?undefined:E('view').value,sub:acc?E('sub').value:undefined,warmth:acc?2:+E('warmth').value,
       styles:[...f.querySelectorAll('[name=st]:checked')].map(x=>x.value),looks:[...f.querySelectorAll('[name=lk]:checked')].map(x=>x.value),rain:acc?false:E('rain').checked,dirty:E('dirty').checked,cut,color,cutB,colorB});
     close();await done();if(next)form(null,done,{acc})};
 }

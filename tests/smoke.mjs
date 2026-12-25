@@ -20,10 +20,13 @@ document.querySelector('#addacc').click();f=document.querySelector('dialog form'
 assert.ok(E('sub')&&!E('kind')&&!E('photob'),'accessory form shows accessory type only');
 document.querySelector('dialog #x').click();
 // pure logic
-const {bestAngle}=await import('../web/js/image.js'),{lenCm}=await import('../web/js/kinds.js'),{cleanItem}=await import('../web/js/validate.js');
+const {bestAngle}=await import('../web/js/image.js'),{lenCm,imgCm,KINDS}=await import('../web/js/kinds.js'),{cleanItem}=await import('../web/js/validate.js');
 const W=140,A=new Uint8ClampedArray(W*W*4),r0=7*Math.PI/180,inside=(x,y)=>(x>=40&&x<=100&&y>=40&&y<=110)||(x>=15&&x<=125&&y>=40&&y<=62);
 for(let y=0;y<W;y++)for(let x=0;x<W;x++){const dx=x-70,dy=y-75;if(inside(70+dx*Math.cos(r0)+dy*Math.sin(r0),75-dx*Math.sin(r0)+dy*Math.cos(r0)))A[(y*W+x)*4+3]=255}
 const ang=bestAngle(A,W,W,15);assert.ok(Math.abs(ang+7)<=1,'straighten angle '+ang);
 assert.equal(lenCm({cat:'shoes',size:'43'}),29.2);assert.equal(lenCm({cat:'acc',sub:'watch'}),5);assert.equal(lenCm({cat:'top',kind:'tshirt',len:66}),66);
 assert.equal(cleanItem({id:'abcdefgh',cat:'top',cut:'data:image/png;base64,AAAA',brand:'<b>x',len:'abc'}).len,undefined);
+assert.equal(imgCm({cat:'shoes',kind:'sneakers',view:'front'}),10);assert.equal(imgCm({cat:'shoes',size:'43'}),29.2);
+const {readFileSync,existsSync}=await import('node:fs');const demo=JSON.parse(readFileSync('web/demo/demo.json','utf8'));
+for(const d of demo){assert.ok(KINDS[d.kind]&&existsSync('web/demo/'+d.front)&&existsSync('web/demo/'+d.back),'demo '+d.name)}
 console.log('smoke ok, straighten angle',ang);process.exit(0);

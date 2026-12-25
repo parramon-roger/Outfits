@@ -82,3 +82,6 @@ See [docs/PRIVACY.md](docs/PRIVACY.md): local-only data, strict import validatio
 - **Android share target**: install the PWA, then Share an image from the browser or a store app -> Outfits opens the add form with it.
 - Storage is requested as persistent; the wardrobe page reminds you to back up after 30 days.
 - `npm test` runs lint (undefined identifiers) and a browser-like smoke test; CI runs it before every deploy.
+
+## Demo wardrobe (v10)
+"Load demo items" loads 8 sample pieces from `web/demo/` (cut-outs with front and back photos). Shoes have a photo view (from above / side / front) so their scale follows the real height of what the photo shows.

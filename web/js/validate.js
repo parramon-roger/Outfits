@@ -11,7 +11,7 @@ export const CATS=['top','bottom','outer','shoes','acc'],SLOTS=['work','gym','ou
 export function cleanItem(x){
   if(!x||typeof x!=='object'||!ID.test(x.id||'')||!CATS.includes(x.cat))return null;
   const cut=img(x.cut),photo=img(x.photo);if(!cut&&!photo)return null;
-  return{id:x.id,name:S(x.name)||'?',cat:x.cat,brand:S(x.brand,40),size:S(x.size,8),len:x.len>0?num(x.len,1,250,undefined):undefined,kind:KINDS[x.kind]&&KINDS[x.kind].cat===x.cat?x.kind:undefined,sub:SUBS.includes(x.sub)?x.sub:undefined,warmth:Math.round(num(x.warmth,1,5,2)),
+  return{id:x.id,name:S(x.name)||'?',cat:x.cat,brand:S(x.brand,40),view:['top','side','front'].includes(x.view)?x.view:undefined,size:S(x.size,8),len:x.len>0?num(x.len,1,250,undefined):undefined,kind:KINDS[x.kind]&&KINDS[x.kind].cat===x.cat?x.kind:undefined,sub:SUBS.includes(x.sub)?x.sub:undefined,warmth:Math.round(num(x.warmth,1,5,2)),
     styles:arr(x.styles,['casual','work','sport','night']),looks:arr(x.looks,Object.keys(LOOKS)),rain:!!x.rain,dirty:!!x.dirty,
     cut,photo,color:col(x.color),cutB:img(x.cutB),colorB:col(x.colorB)}}
 export function cleanLog(e){
