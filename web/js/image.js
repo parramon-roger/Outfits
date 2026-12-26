@@ -5,7 +5,9 @@ export async function toCanvas(src){const i=await load(src),c=document.createEle
 export async function fileCanvas(file,max=1400){const url=URL.createObjectURL(file);
   try{const i=await load(url),k=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.max(1,i.width*k|0);c.height=Math.max(1,i.height*k|0);c.getContext('2d').drawImage(i,0,0,c.width,c.height);return c}
   finally{URL.revokeObjectURL(url)}}
-export function hasAlpha(c){const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i]<200)n++;return n>d.length/4*.02}
+// True if the picture is already a cut-out: transparent corners, or at least 1% transparent pixels.
+export function hasAlpha(c){const W=c.width,H=c.height,d=c.getContext('2d').getImageData(0,0,W,H).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i]<200)n++;
+  const corners=[0,(W-1)*4,(H-1)*W*4,((H-1)*W+W-1)*4].filter(k=>d[k+3]<30).length;return corners>=3||n>d.length/4*.01}
 // Simple corner-colour key (fallback when the AI model is unavailable).
 export async function cutout(src,size=320){
   const img=await load(src),k=size/Math.max(img.width,img.height),c=document.createElement('canvas');
@@ -29,11 +31,11 @@ function frame(c){const x=c.getContext('2d'),{width:W,height:H}=c,p=x.getImageDa
   const k=Math.min(600/w,740/h);o.getContext('2d').drawImage(c,a,b,w,h,(700-w*k)/2,(860-h*k)/2,w*k,h*k);return o}
 // Tight crop of the garment (alpha bounding box) so the 2D board can scale pieces by real relative size. Cached per item.
 const TR=new Map();
-export async function trim(it){const src=it.cut||it.photo,k=it.id+src.length;if(TR.has(k))return TR.get(k);
+export async function trim(it){const src=it.cut||it.photo,k=it.id+src.length;if(TR.has(k)){const v=TR.get(k);it.ar=v.ar;return v.r}
   const c=await toCanvas(src),W=c.width,H=c.height,a=c.getContext('2d').getImageData(0,0,W,H).data;let x0=W,x1=-1,y0=H,y1=-1;
   for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(a[(y*W+x)*4+3]>40){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
   let r=src;if(x1>=0&&(x1-x0+1<W||y1-y0+1<H)){const o=document.createElement('canvas');o.width=x1-x0+1;o.height=y1-y0+1;o.getContext('2d').drawImage(c,x0,y0,o.width,o.height,0,0,o.width,o.height);r=o.toDataURL('image/png')}
-  TR.set(k,r);return r}
+  const ar=x1>=0?(x1-x0+1)/(y1-y0+1):W/H;it.ar=ar;TR.set(k,{r,ar});return r}
 // Straighten by symmetry: the rotation (+-maxDeg) that makes the silhouette most mirror-symmetric. Only used if it clearly beats "no rotation".
 export function bestAngle(a,w,h,maxDeg=15){
   let sx=0,sy=0,n=0;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(a[(y*w+x)*4+3]>60){sx+=x;sy+=y;n++}
@@ -76,10 +78,12 @@ export function peel(c){
   const d=c.getContext('2d').getImageData(0,0,c.width,c.height);if(!peelData(d.data,c.width,c.height))return{canvas:c,ok:false};
   const s=solidity(d.data,c.width,c.height);if(s.area<.12||s.area>.95||s.fill<.5)return{canvas:c,ok:false};
   const o=document.createElement('canvas');o.width=c.width;o.height=c.height;o.getContext('2d').putImageData(d,0,0);return{canvas:o,ok:true}}
-// File -> clean transparent cut-out. mode: auto (AI only if the photo is opaque), ai, flat.
+// File -> clean transparent cut-out. Pictures that are ALREADY cut out (transparent background) are never touched by background removal,
+// whatever the mode; they are only framed (and straightened if clearly tilted). `info.kept` tells the UI which case happened.
+export const info={kept:false};
 export async function standardize(file,opt){
-  const o={straight:true,mode:'auto',...opt};let c=await fileCanvas(file);
-  if(!hasAlpha(c)||o.mode!=='auto'&&o.mode!=='keep'){
+  const o={straight:true,mode:'auto',...opt};let c=await fileCanvas(file);info.kept=hasAlpha(c);
+  if(!info.kept){
     const src=c.toDataURL('image/jpeg',.92);
     if(o.mode==='flat'){const r=peel(c);c=r.ok?r.canvas:await cutout(src,1000)}
     else{try{const {removeBackground}=await import('https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/+esm');

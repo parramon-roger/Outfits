@@ -88,3 +88,5 @@ See [docs/PRIVACY.md](docs/PRIVACY.md): local-only data, strict import validatio
 - v11: camera is its own modal dialog above the form (it was inert behind it); background removal first peels plain shop backdrops, then AI (isnet_fp16); manual buttons 'Plain bg' / 'AI' to retry.
 
 - v12: camera feature removed. Transparent PNGs are no longer flattened onto black before processing (that wrecked dark garments). Light garments on light backdrops are no longer eaten by the plain-background mode.
+
+- v13: shoes are first-class in 2D: view (side/top/front), toe direction flip, scale from the real shoe length via the image width. Images that already have a transparent background are never put through background removal. See docs/IMAGES.md.

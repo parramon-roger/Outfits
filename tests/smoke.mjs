@@ -15,6 +15,8 @@ document.querySelector('#add').click();let f=document.querySelector('dialog form
 assert.ok(E('kind')&&E('brand')&&E('size')&&E('len')&&E('photob')&&!E('sub'),'clothing form fields');
 E('kind').value='coat';E('kind').dispatchEvent(new w.Event('change'));assert.equal(E('warmth').value,'5');
 assert.equal(E('len').placeholder,'100');E('size').value='L';E('size').dispatchEvent(new w.Event('input'));assert.equal(E('len').placeholder,'103');
+E('kind').value='sneakers';E('kind').dispatchEvent(new w.Event('change'));assert.equal(E('view').value,'side');assert.equal(f.querySelector('#flipl').hidden,false);
+E('view').value='top';E('view').dispatchEvent(new w.Event('change'));assert.equal(f.querySelector('#flipl').hidden,true);
 document.querySelector('dialog #x').click();
 document.querySelector('#addacc').click();f=document.querySelector('dialog form');E=n=>f.elements.namedItem(n);
 assert.ok(E('sub')&&!E('kind')&&!E('photob'),'accessory form shows accessory type only');
@@ -36,4 +38,10 @@ for(const d of demo){assert.ok(KINDS[d.kind]&&existsSync('web/demo/'+d.front)&&e
  let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647,q=new Uint8ClampedArray(W2*H2*4);for(let i=0;i<q.length;i++)q[i]=i%4==3?255:rnd()*255;
  assert.equal(peelData(q,W2,H2),0,'textured background is left to the AI')}
 {const U=new Uint8ClampedArray(W*W*4);for(let y=0;y<W;y++)for(let x=0;x<W;x++)if(inside(x,y))U[(y*W+x)*4+3]=255;assert.equal(bestAngle(U,W,W,15),0,'an upright symmetric shape is left alone')}
+assert.equal(+imgCm({cat:'shoes',kind:'sneakers',view:'side',size:'43',ar:2.7}).toFixed(1),10.8);
+{const {board}=await import('../web/js/board.js');assert.ok(board({shoes:{id:'a',cat:'shoes',view:'side',flip:true,cut:'data:image/png;base64,AA',size:'43',ar:2.5}}).includes('scaleX(-1)'))}
+{const {hasAlpha}=await import('../web/js/image.js'),mk=(W,H,f)=>{const d=new Uint8ClampedArray(W*H*4);for(let y=0;y<H;y++)for(let x=0;x<W;x++){const k=(y*W+x)*4;d[k]=d[k+1]=d[k+2]=120;d[k+3]=f(x,y)};return{width:W,height:H,getContext:()=>({getImageData:()=>({data:d})})}};
+ assert.equal(hasAlpha(mk(100,100,()=>255)),false,'opaque photo');
+ assert.equal(hasAlpha(mk(100,100,(x,y)=>x>20&&x<80&&y>10&&y<90?255:0)),true,'cut-out');
+ assert.equal(hasAlpha(mk(100,100,(x,y)=>x>=50&&x<55&&y>=50&&y<52?0:255)),false,'tiny transparent patch is not a cut-out')}
 console.log('smoke ok, straighten angle',ang);process.exit(0);

@@ -22,4 +22,5 @@ export function lenCm(i){
   return Math.round((LEN[i.kind]||{top:70,outer:75,bottom:100}[i.cat]||70)*(SZ[String(i.size||'').toUpperCase()]||1))}
 // Real height (cm) of what the photo shows. Shoes shot from above show their length; from the front or side they show their height.
 const SHOEH={sneakers:10,running:11,boots:16,dressshoes:9,loafers:8,sandals:6};
-export const imgCm=i=>i.cat==='shoes'&&i.view&&i.view!=='top'?(SHOEH[i.kind]||10):lenCm(i);
+// Shoes: from above the image height is the shoe length; from the side the image WIDTH is the length (height = length / aspect); from the front it is the shoe height.
+export const imgCm=i=>{if(i.cat!=='shoes'||!i.view||i.view==='top')return lenCm(i);return i.view==='side'?lenCm(i)/(i.ar||2.6):(SHOEH[i.kind]||10)};
