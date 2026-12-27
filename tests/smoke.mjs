@@ -7,13 +7,14 @@ Object.defineProperty(globalThis,'navigator',{value:w.navigator,configurable:tru
 localStorage['outfits.settings']=JSON.stringify({template:'training',places:[{name:'X',lat:41.123,lon:2.123}],active:0,body:{height:180}});
 const hours=Array.from({length:12},(_,i)=>`2026-12-16T${String(i).padStart(2,'0')}:00`);
 const wx={current:{temperature_2m:5,apparent_temperature:3,weather_code:0,wind_speed_10m:4},hourly:{time:hours,temperature_2m:Array(12).fill(5),apparent_temperature:Array(12).fill(3),precipitation_probability:Array(12).fill(0),weather_code:Array(12).fill(0)}};
+globalThis.ResizeObserver=class{observe(){}}; // not in jsdom
 globalThis.fetch=async()=>({ok:true,json:async()=>wx});
 const $=s=>document.querySelector(s),m=await import('../web/js/main.js'),{state,putItem}=await import('../web/js/state.js'),{KINDS}=await import('../web/js/kinds.js');
 assert.equal($('#nav [data-v]').textContent,'Avui');assert.equal(state.settings.occ,'sport','the old template setting is migrated');assert.ok(!('body'in state.settings)&&!('template'in state.settings));
 const add=(id,kind,o)=>{const k=KINDS[kind];return putItem({id,cat:k.cat,kind,name:'',place:'closet',warmth:k.w,formality:k.f,occ:k.occ,looks:k.looks,rain:k.rain,cut:new Blob(['x'],{type:'image/png'}),m:{ar:.9,hood:0,hem:1,chest:.6},color:{hex:'#888888',h:0,s:0,l:.5},...o})};
 await add('tee-00001','tshirt',{brand:'<i>'});await add('jeans-001','jeans');await add('shoes-001','sneakers',{view:'front'});
 for(const v of ['today','outfit','wardrobe','diary','check','privacy']){await m.go(v);assert.ok($('#view').innerHTML.length>200,v+' empty')}
-await m.go('today');await new Promise(r=>setTimeout(r,20));assert.ok($('.big').textContent.includes('5°'),'weather');assert.equal(document.querySelectorAll('.stack .pc').length,3,'suggestion');
+await m.go('today');await new Promise(r=>setTimeout(r,20));assert.ok($('.big').textContent.includes('5°'),'weather');assert.equal(document.querySelectorAll('.stack .pc,.v-shoes .whole').length,3,'suggestion');
 await m.go('wardrobe');assert.equal(document.querySelectorAll('.item').length,3);assert.ok(!$('.item i'),'names are escaped');assert.equal(document.querySelectorAll('.item .warn').length,1,'old shoe view flagged');
 // form for clothes
 const E=n=>$('dialog form').elements.namedItem(n),change=(n,v)=>{E(n).value=v;E(n).dispatchEvent(new w.Event('change'));E(n).oninput?.()},menu=k=>{$('#add').click();$(`dialog [data-a=${k}]`).click()},on=n=>[...document.querySelectorAll(`dialog [name=${n}]:checked`)].map(x=>x.value);

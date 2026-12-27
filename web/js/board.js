@@ -1,4 +1,4 @@
-// 2D outfit at real relative scale. layout() places every piece in cm on the same axis: y = 0 is the shoulder line and x = 0 the centre.
+// Outfit on screen. layout() places every piece in cm on the same axis: y = 0 is the shoulder line and x = 0 the centre.
 import {t} from './i18n.js';
 import {imgCm,torso,nameOf} from './kinds.js';
 import {url,esc} from './ui.js';
@@ -16,10 +16,14 @@ export function layout(s){
   const Z=['shoes','bottom','top','outer'];out.sort((a,b)=>Z.indexOf(a.slot)-Z.indexOf(b.slot));
   const y0=Math.min(0,...out.map(p=>p.y)),y1=Math.max(1,...out.map(p=>p.y+p.h)),w=Math.max(1,...out.map(p=>p.w));
   return{pieces:out,y0,h:y1-y0,w}}
+// Clothes share one stage, at scale. Shoes (seen from the side) and accessories would look odd there: each group has its own frame, fitted to it.
 export const board=s=>{
-  const a=ACC.filter(x=>s[x]),{pieces,y0,h,w}=layout(s);if(!pieces.length&&!a.length)return`<p class=mut>${t('nothing')}</p>`;
-  const P=v=>(v*100).toFixed(2)+'%';
-  const im=p=>`<img class="pc ${p.slot}" src="${url(p.it.cut)}" alt="${esc(nameOf(p.it))}" style="top:${P((p.y-y0)/h)};height:${P(p.h/h)};width:${P(p.w/w)};--cut:${p.keep<1?P((1-p.keep)/2):'-6%'}${p.it.flip?';--flip:-1':''}">`;
+  const a=ACC.filter(x=>s[x]),{pieces,y0,h,w}=layout({top:s.top,outer:s.outer,bottom:s.bottom});if(!pieces.length&&!s.shoes&&!a.length)return`<p class=mut>${t('nothing')}</p>`;
+  const P=v=>(v*100).toFixed(2)+'%',img=(i,cls,st)=>`<img class="${cls}" src="${url(i.cut)}" alt="${esc(nameOf(i))}" style="${st}">`;
+  const im=(p,n)=>img(p.it,'pc '+p.slot,`--n:${n};top:${P((p.y-y0)/h)};height:${P(p.h/h)};width:${P(p.w/w)};--cut:${p.keep<1?P((1-p.keep)/2):'-30%'}`);
   const coat=s.top&&s.outer?`<label class=lay><input type=checkbox><span class=a>${t('coat.on')}</span><span class=b>${t('coat.off')}</span></label>`:'';
-  const warn=s.shoes?.view?`<span class=warn>${t('fixphoto')}</span>`:'';
-  return`<div class=bw>${pieces.length?`<div class=stack>${coat}${warn}<div class=cvs style="--w:${w.toFixed(1)};--h:${h.toFixed(1)}">${pieces.map(im).join('')}</div></div>`:''}${a.length?`<div class=accs>${a.map(x=>`<figure><img src="${url(s[x].cut)}" alt="${esc(nameOf(s[x]))}" style="height:${Math.min(100,imgCm(s[x])/30*100).toFixed(0)}%"></figure>`).join('')}</div>`:''}</div>`};
+  const frame=(k,label,body)=>`<section class="vig ${k}"><h4>${label}</h4><div class=cells>${body}</div></section>`;
+  // A watch with its strap laid open is a long strip: it is enlarged around the dial and the strap runs out of the frame.
+  const cell=i=>`<figure>${img(i,i.sub==='watch'&&i.m?.ar<.4?'dial':'whole',i.flip?'--flip:-1':'')}</figure>`;
+  const side=(s.shoes?frame('v-shoes',t('cat.shoes'),cell(s.shoes)+(s.shoes.view?`<span class=warn>${t('fixphoto')}</span>`:'')):'')+(a.length?frame('v-acc',t('cat.acc'),a.map(x=>cell(s[x])).join('')):'');
+  return`<div class=bw><div class=bg>${pieces.length?`<div class=stack>${coat}<div class=cvs style="--w:${w.toFixed(1)};--h:${h.toFixed(1)}">${pieces.map(im).join('')}</div></div>`:''}${side?`<div class=side>${side}</div>`:''}</div></div>`};

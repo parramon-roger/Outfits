@@ -47,7 +47,9 @@ async function views(mobile){
   assert.deepEqual(await p.ev(()=>[...document.querySelectorAll('.brow')].map(r=>[r.querySelectorAll('img').length,r.querySelector('select').value])),[[2,'tshirt'],[2,'jeans'],[1,'']]);await look(p,tag+'-bloc');
   await p.click('#save');await toast(p,'desades: 2');await p.until(()=>document.querySelectorAll('.brow').length===1);await p.click('dialog #x');assert.equal((await items(p)).length,11);
   // one tap to move, undo, multiple selection, laundry
-  await p.click('.item [data-to=chair]');await toast(p,'Cadira');await look(p,tag+'-armari-ple');await p.click('#toast button');await p.until(()=>document.querySelectorAll('.item').length===11);
+  await p.click('.item [data-to=chair]');await toast(p,'Cadira');assert.deepEqual(await p.ev(()=>[document.querySelectorAll('.item').length,document.querySelector('.item [aria-pressed=true]').dataset.to,document.querySelector('[data-place=chair] i').textContent]),[11,'chair','1'],'under All a moved piece stays');await look(p,tag+'-armari-ple');
+  await p.click('[data-place=chair]');await p.until(()=>document.querySelectorAll('.item').length===1);await look(p,tag+'-cadira');await p.click('.item [data-to=closet]');await p.until(()=>!document.querySelector('.item'));await p.click('[data-place=all]');await p.until(()=>document.querySelectorAll('.item').length===11);
+  assert.ok(await p.ev(async()=>{await new Promise(r=>setTimeout(r,500));const r=s=>document.querySelector(s).getBoundingClientRect(),near=(a,b)=>Math.abs(a.left-b.left)<2&&Math.abs(a.width-b.width)<2;return near(r('.seg .thumb'),r('.seg [aria-pressed=true]'))&&near(r('#nav .thumb'),r('#nav [aria-current]'))}),'the marker is under the active button');
   await p.click('#pick');await p.ev(()=>[...document.querySelectorAll('.item .open')].slice(0,3).map((_,i)=>document.querySelectorAll('.item .open')[i].click()));await look(p,tag+'-seleccio');await p.click('[data-all=laundry]');await toast(p,'Bugada: 3');
   await p.click('[data-place=laundry]');assert.equal(await p.ev(()=>document.querySelectorAll('.item').length),3);await look(p,tag+'-bugada');await p.click('#wb');await p.click('[data-place=closet]');await p.until(()=>document.querySelectorAll('.item').length===11);
   // delete and undo
@@ -57,7 +59,7 @@ async function views(mobile){
   await p.ev(async()=>{const {state,dropItem}=await import('./js/state.js');for(const i of state.items.filter(i=>!i.name))await dropItem(i.id)}); // only real clothes from here on
   await p.click('[data-v=today]');await p.until(()=>document.querySelector('.stack .pc'));await look(p,tag+'-avui');
   await p.ev(async()=>{const {state}=await import('./js/state.js'),k=n=>state.items.find(i=>i.name.startsWith(n)).id;state.outfit={top:k('Samarreta negra'),bottom:k('Texans'),shoes:k('Sabatilles')}});
-  await p.click('[data-v=outfit]');await p.until(()=>document.querySelectorAll('.stack .pc').length===3);await look(p,tag+'-outfit');
+  await p.click('[data-v=outfit]');await p.until(()=>document.querySelectorAll('.stack .pc').length===2&&document.querySelector('.v-shoes img'));await look(p,tag+'-outfit');
   await p.ev(async()=>{const {state}=await import('./js/state.js');state.outfit.outer=state.items.find(i=>i.cat==='outer').id});await p.click('[data-v=today]');await p.click('[data-v=outfit]');await p.until(()=>document.querySelector('.stack .outer'));await look(p,tag+'-outfit-capes');
   await p.ev(()=>document.querySelector('.lay input').click());await look(p,tag+'-outfit-sense');assert.equal(await p.ev(()=>getComputedStyle(document.querySelector('.stack .outer')).opacity),'0');
   await p.click('#d3');await p.until(()=>document.querySelector('.cv canvas'));await p.ev(()=>new Promise(r=>setTimeout(r,2500)));await look(p,tag+'-3d');await p.click('#bk');

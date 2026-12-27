@@ -12,7 +12,11 @@ If the picture still has a background, the app says so and stores it as it is. *
 ## Shoes
 - **Side view, a single shoe, toe pointing right, sole horizontal, no perspective.** If the toe points left, tick "Toe pointing left".
 - The EU size sets the real length (about 0.68 cm per size number).
-- Shoes added before v14 from above or from the front are marked "Check the photo": they are drawn no larger than a side view would be, until you load a new picture.
+- Shoes added before v14 from above or from the front are marked "Check the photo" until you load a new picture.
+
+## Accessories
+- Any view works: they are shown in their own frame, fitted to it.
+- A watch can be photographed with the strap laid open, dial in the middle and strap vertical: the app enlarges the dial.
 
 ## File names for uploading several at once
 `name_front.png` and `name_back.png` (or `_davant` / `_darrere`) become one piece. If the name contains the type (`camisa blava_davant.png`), it is filled in too. Some Android pickers replace file names with numbers: the list then lets you mark a picture as the back of the previous one.

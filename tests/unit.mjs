@@ -41,7 +41,8 @@ const old={id:'abcdefgh',name:'Vella',cat:'top',kind:'shirt',warmth:2,styles:['c
 // layers: shoulders aligned, coat in front, the top keeps only its torso, trousers do not depend on the coat
 {const m={ar:1.2,hood:0,hem:1,chest:.6},top={cat:'top',kind:'tshirt',cut:'x',m},bottom={cat:'bottom',kind:'jeans',cut:'x',m:{ar:.5}},coat={cat:'outer',kind:'coat',cut:'x',m},at=(s,k)=>layout(s).pieces.find(p=>p.slot===k);
  assert.deepEqual(layout({top,bottom,outer:coat}).pieces.map(p=>p.slot),['bottom','top','outer']);assert.equal(at({top,bottom,outer:coat},'bottom').y,at({top,bottom},'bottom').y);assert.ok(at({top,outer:coat},'top').keep<1);assert.equal(at({top},'top').keep,1);
- assert.ok(board({top,outer:coat}).includes('type=checkbox')&&!board({top}).includes('type=checkbox'));assert.equal(at({outer:{...coat,m:{...m,hood:.25}}},'outer').y<0,true,'a hood rises above the shoulders')}
+ assert.ok(board({top,outer:coat}).includes('type=checkbox')&&!board({top}).includes('type=checkbox'));
+ const shoe={id:'shoe',cat:'shoes',kind:'sneakers',m:{ar:2.4}},all=board({top,shoes:shoe,acc1:{...shoe,cat:'acc',kind:undefined,sub:'watch',m:{ar:.2}}});assert.equal(all.split('class="pc ').length,2,'only clothes on the stage');assert.ok(all.includes('v-shoes')&&all.includes('v-acc')&&all.includes('class="dial"'),'a frame each for shoes and accessories');assert.ok(!board({shoes:shoe}).includes('class=stack'));assert.equal(at({outer:{...coat,m:{...m,hood:.25}}},'outer').y<0,true,'a hood rises above the shoulders')}
 
 // pictures: a transparent cut-out keeps every pixel, even when tilted
 {class C{constructor(w,h){this.width=w;this.height=h}get px(){return this.d??=new Uint8ClampedArray(this.width*this.height*4)}getContext(){const c=this;return{getImageData:()=>({data:c.px}),drawImage(s,x,y,w,h,_a,_b,W,H){for(let j=0;j<H;j++)for(let i=0;i<W;i++){const k=((y+Math.floor(j*h/H))*s.width+x+Math.floor(i*w/W))*4;c.px.set(s.px.subarray(k,k+4),(j*W+i)*4)}}}}toBlob(cb){const b=new Blob(['x'],{type:'image/webp'});b.src=this;cb(b)}}
@@ -73,7 +74,7 @@ const old={id:'abcdefgh',name:'Vella',cat:'top',kind:'shirt',warmth:2,styles:['c
  always(()=>best([{...shirt,place:'laundry'},shirt2,jeans],cond).top.id==='shirt2','laundry is never suggested');assert.deepEqual(recommend([{...shirt,place:'laundry'},jeans],cond),[]);
  always(()=>best([shirt,shirt2,jeans],{...cond,last:{shirt:day(0)}}).top.id==='shirt2','just worn, in the closet: rest it');
  {const s=l=>recommend(l,{...cond,last:{shirt:day(0)}},'daily',1,'shirt')[0].score,twin={...shirt,id:'shirt2',warmth:2};
-  const chair=s([{...shirt,place:'chair'},twin,jeans]),alone=s([{...shirt,place:'chair'},jeans]),closet=s([shirt,jeans]);assert.ok(chair-alone>2.4&&Math.abs(alone-closet)<.5,`chair ${chair}, chair with no equivalent ${alone}, closet ${closet}`)}
+  const chair=s([{...shirt,place:'chair'},twin,jeans]),alone=s([{...shirt,place:'chair'},jeans]),closet=s([shirt,jeans]);assert.ok(chair-closet>2.4&&alone-closet>2.4,`on the chair it is not rested: ${chair}, ${alone}, closet ${closet}`)}
  // a blazer does not go with tracksuit trousers, unless the style is streetwear
  {const l=[shirt,mk('blazer','blazer'),track,trous,sneak];always(()=>{const s=best(l,{feels:17,pop:0},'work');return !(s.outer&&s.bottom.id==='track')},'blazer with tracksuit trousers');
   const sc=look=>recommend([shirt,mk('blazer','blazer'),track],{feels:17,pop:0},'daily',9,'blazer',look)[0].score;assert.ok(sc('streetwear')-sc('')>2,'streetwear allows the mix')}

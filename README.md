@@ -8,8 +8,8 @@ Static PWA: no build step, no backend, no accounts. Runs on phone and PC, and on
 
 ## Screens
 - **Today**: current weather and the next hours for up to 3 places. Pick an occasion and a style and get 3 ranked outfits.
-- **Outfit**: build or adjust an outfit, drawn at real relative scale. With a coat, "With coat / Without coat" shows what is underneath. 3D view. Log what you wear.
-- **Wardrobe**: Closet · Chair · Laundry, search, filters, sorting. Move a piece with one tap, or several at once with *Select*.
+- **Outfit**: build or adjust an outfit, with the clothes at real relative scale and a frame each for shoes and accessories. With a coat, "With coat / Without coat" shows what is underneath. 3D view. Log what you wear.
+- **Wardrobe**: All · Closet · Chair · Laundry, search, filters, sorting. Move a piece with one tap, or several at once with *Select*.
 - **Log**: calendar of what you wore, ratings, most worn and idle pieces.
 - **Shop check**: load a picture of something you might buy: similar pieces you own, and outfits it would fit into.
 
@@ -25,8 +25,10 @@ Use **PNGs with a transparent background**, front and (optionally) back. They ar
 | Place | Meaning | Suggestions |
 |---|---|---|
 | Closet | clean | yes; rested for 2 days after being worn |
-| Chair | worn, can be worn again | yes, with no rest if the closet has an equivalent |
+| Chair | worn, can be worn again | yes, even right after being worn |
 | Laundry | to wash | never |
+
+You decide where each piece is: every card has the three places, and one tap moves it.
 
 Logging an outfit offers to leave its clothes on the chair (untick it if you don't want that). *Do the laundry* returns everything to the closet.
 
