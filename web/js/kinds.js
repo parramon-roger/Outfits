@@ -1,26 +1,48 @@
-// Garment types. cat = group used by the recommender; w = default warmth 1-5; st = default occasions; rain = water-resistant.
-const K=(cat,w,st,rain)=>({cat,w,st,rain:!!rain});
+// Garment types: everything the app deduces from the type, and the real-world size used to scale pieces against each other.
+import {t} from './i18n.js';
+export const OCCS=['daily','work','sport','out','formal','travel','home','outdoor'];
+export const LOOKS=['classic','minimalist','old_money','smart_casual','streetwear','sporty','workwear','preppy','vintage','gorpcore'];
+export const PLACES=['closet','chair','laundry'];
+const O={d:'daily',w:'work',s:'sport',n:'out',f:'formal',t:'travel',h:'home',o:'outdoor'},
+  Y={c:'classic',m:'minimalist',l:'old_money',a:'smart_casual',s:'streetwear',p:'sporty',w:'workwear',y:'preppy',v:'vintage',g:'gorpcore'};
+const ex=(s,m)=>[...s].map(c=>m[c]);
+// cat = slot in an outfit; w = warmth 1-5; f = formality 1-5; occ / looks = default occasions / styles (one letter each, see above);
+// len, chest = size M in cm, laid flat (top/outer: high shoulder to hem and armpit to armpit; bottom: outseam); rain = keeps rain out.
+const K=(cat,w,f,occ,looks,len,chest,rain=false)=>({cat,w,f,occ:ex(occ,O),looks:ex(looks,Y),len,chest,rain});
 export const KINDS={
- tshirt:K('top',1,['casual','sport']),tank:K('top',1,['sport','casual']),polo:K('top',1,['casual','work']),sportshirt:K('top',1,['sport']),
- longsleeve:K('top',2,['casual','sport']),shirt:K('top',2,['work','night','casual']),sweater:K('top',3,['casual','work','night']),
- sweatshirt:K('top',3,['casual','sport']),hoodie:K('top',3,['casual','sport']),fleece:K('top',4,['casual','sport']),
- jacket:K('outer',3,['casual']),denimjacket:K('outer',3,['casual','night']),bomber:K('outer',3,['casual','night']),blazer:K('outer',2,['work','night']),
- vest:K('outer',2,['casual','sport']),windbreaker:K('outer',2,['sport','casual'],1),raincoat:K('outer',3,['casual','work'],1),coat:K('outer',5,['work','night','casual']),puffer:K('outer',5,['casual','sport']),
- jeans:K('bottom',3,['casual','night']),chinos:K('bottom',2,['casual','work']),trousers:K('bottom',2,['work','night']),cargo:K('bottom',3,['casual']),
- joggers:K('bottom',3,['casual','sport']),tracksuit:K('bottom',3,['sport']),leggings:K('bottom',2,['sport']),shorts:K('bottom',1,['casual']),sportshorts:K('bottom',1,['sport']),skirt:K('bottom',1,['casual','night']),
- sneakers:K('shoes',2,['casual','sport','night']),running:K('shoes',2,['sport']),boots:K('shoes',4,['casual','night']),dressshoes:K('shoes',2,['work','night']),loafers:K('shoes',2,['work','casual']),sandals:K('shoes',1,['casual'])};
+ tshirt:K('top',1,2,'dth','ms',72,51),tank:K('top',1,1,'sh','p',69,48),polo:K('top',1,3,'dwt','yla',72,52),sportshirt:K('top',1,1,'so','p',71,51),
+ longsleeve:K('top',2,2,'dth','ms',72,51),shirt:K('top',2,4,'wnf','cla',76,55),sweater:K('top',3,3,'dwnt','cmly',67,54),
+ sweatshirt:K('top',3,2,'dth','ms',69,56),hoodie:K('top',3,2,'dth','sp',69,56),fleece:K('top',4,2,'dot','gw',69,56),
+ jacket:K('outer',3,2,'dt','mw',69,57),denimjacket:K('outer',3,2,'dn','vsw',63,54),bomber:K('outer',3,2,'dn','sm',66,58),blazer:K('outer',2,4,'wnf','clay',74,53),
+ vest:K('outer',2,2,'do','gw',68,54),windbreaker:K('outer',2,1,'dot','gp',71,58,true),raincoat:K('outer',3,3,'dwot','mg',85,58,true),coat:K('outer',5,4,'dwnf','cml',100,57),puffer:K('outer',5,2,'dot','sg',72,60),
+ jeans:K('bottom',3,2,'dnt','svw',104),chinos:K('bottom',2,3,'dwt','aly',103),trousers:K('bottom',2,4,'wnf','cml',104),cargo:K('bottom',3,2,'dot','swg',104),
+ joggers:K('bottom',3,1,'dsh','ps',101),tracksuit:K('bottom',3,1,'sh','ps',101),leggings:K('bottom',2,1,'so','p',95),shorts:K('bottom',1,2,'dth','ms',50),sportshorts:K('bottom',1,1,'sh','p',44),skirt:K('bottom',1,3,'dn','cv',55),
+ sneakers:K('shoes',2,2,'dnt','msa'),running:K('shoes',2,1,'so','pg'),boots:K('shoes',4,3,'dnot','wvg',undefined,undefined,true),dressshoes:K('shoes',2,5,'wnf','cl'),loafers:K('shoes',2,4,'wn','lya'),sandals:K('shoes',1,1,'dht','m')};
 export const GROUPS={top:[],outer:[],bottom:[],shoes:[]};
 for(const [k,v] of Object.entries(KINDS))GROUPS[v.cat].push(k);
-// Real-world size: used to scale pieces against each other. Lengths in cm for size M (top/outer: shoulder to hem; bottom: outseam).
-const LEN={tshirt:70,tank:68,polo:71,sportshirt:70,longsleeve:70,shirt:74,sweater:66,sweatshirt:68,hoodie:69,fleece:68,jacket:68,denimjacket:62,bomber:62,blazer:74,vest:66,windbreaker:70,raincoat:85,coat:100,puffer:75,jeans:104,chinos:102,trousers:104,cargo:104,joggers:100,tracksuit:100,leggings:98,shorts:50,sportshorts:42,skirt:50};
-const SZ={XXS:.9,XS:.94,S:.97,M:1,L:1.03,XL:1.06,XXL:1.09,'3XL':1.12};
-const ACC={watch:5,scarf:30,gloves:24,cap:12,bag:30,earrings:2.5,bracelet:7,ring:2,piercing:1.5,sunglasses:5,other:10};
+// Accessories: typical size in cm plus the same defaults.
+const A=(len,occ,looks)=>({cat:'acc',w:2,f:2,occ:ex(occ,O),looks:ex(looks,Y),len,rain:false});
+export const ACCS={watch:A(5,'dwnf','cml'),scarf:A(30,'dwt','cl'),gloves:A(24,'dto','cg'),cap:A(12,'dtos','sp'),bag:A(30,'dwt','cm'),earrings:A(2.5,'dnf','cv'),bracelet:A(7,'dn','cs'),ring:A(2,'dnf','cs'),piercing:A(1.5,'dn','s'),sunglasses:A(5,'dto','cm'),other:A(10,'d','m')};
+const BYCAT={top:{w:2,f:2,len:70,chest:54},outer:{w:3,f:3,len:75,chest:57},bottom:{w:2,f:2,len:103},shoes:{w:2,f:2},acc:ACCS.other};
+export const defaults=i=>KINDS[i.kind]||ACCS[i.sub]||{occ:['daily'],looks:[],rain:false,...BYCAT[i.cat]};
+export const formality=i=>i.formality||defaults(i).f;
+export const nameOf=i=>i.name||[i.kind?t('kind.'+i.kind):i.sub?t('sub.'+i.sub):t('cat.'+i.cat),i.brand].filter(Boolean).join(' ');
+// Letter sizes: a step changes the chest about twice as much as the length.
+const STEP={XXS:-3,XS:-2,S:-1,M:0,L:1,XL:2,XXL:3,'3XL':4},step=i=>STEP[String(i.size||'').trim().toUpperCase()]||0;
 export function lenCm(i){
   if(i.len>0)return i.len;
-  if(i.cat==='acc')return ACC[i.sub]||10;
   if(i.cat==='shoes'){const e=parseFloat(i.size);return e>=30&&e<=50?+(e*.68).toFixed(1):29}
-  return Math.round((LEN[i.kind]||{top:70,outer:75,bottom:100}[i.cat]||70)*(SZ[String(i.size||'').toUpperCase()]||1))}
-// Real height (cm) of what the photo shows. Shoes shot from above show their length; from the front or side they show their height.
-const SHOEH={sneakers:10,running:11,boots:16,dressshoes:9,loafers:8,sandals:6};
-// Shoes: from above the image height is the shoe length; from the side the image WIDTH is the length (height = length / aspect); from the front it is the shoe height.
-export const imgCm=i=>{if(i.cat!=='shoes'||!i.view||i.view==='top')return lenCm(i);return i.view==='side'?lenCm(i)/(i.ar||2.6):(SHOEH[i.kind]||10)};
+  return i.cat==='acc'?defaults(i).len:Math.round(defaults(i).len*(1+step(i)*.035))}
+export const chestCm=i=>i.chest>0?i.chest:Math.round((defaults(i).chest||54)*(1+step(i)*.07));
+// Picture proportions, used until image.js has measured the silhouette.
+const FLAT={ar:.9,hood:0,hem:1,chest:.6},SLEEVELESS=['tshirt','tank','polo','sportshirt','vest'];
+// Width of the torso as a share of the picture. Long sleeves lying against the body merge with it: then a typical share is used.
+export function torso(i){const m=i.m||FLAT,merged=!SLEEVELESS.includes(i.kind)&&m.chest>.72;return{share:merged?.6:m.chest,sure:!merged}}
+// Height in cm of what the picture shows (a hood or sleeves hanging past the hem count as picture, not as body length).
+export function imgCm(i){
+  const m=i.m||FLAT,L=lenCm(i);
+  if(i.cat==='shoes')return i.view?Math.min(L/m.ar,L/2.6):L/m.ar;
+  if(i.cat!=='top'&&i.cat!=='outer')return L;
+  const byLen=L/(m.hem-m.hood),w=torso(i),byChest=chestCm(i)/w.share/m.ar;
+  // With no measurement at all, a boxy silhouette means a shorter piece than usual: meet halfway, but never go over the usual length.
+  return i.chest>0?byChest:i.len>0||!w.sure?byLen:Math.min(byLen,Math.sqrt(byLen*byChest))}
