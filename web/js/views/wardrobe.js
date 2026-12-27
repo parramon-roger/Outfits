@@ -1,79 +1,71 @@
-import {state,reload} from '../state.js';
+import {state,reload,putItem,dropItem,move,lastWorn} from '../state.js';
 import * as db from '../store.js';
-import {standardize,straighten,toCanvas,dominant,info} from '../image.js';
-import {eraser} from '../editor.js';
-import {LOOKS,SUBS} from '../recommend.js';
+import {complete} from '../image.js';
 import {cleanItem,cleanLog} from '../validate.js';
-import {KINDS,GROUPS,lenCm} from '../kinds.js';
+import {KINDS,PLACES,nameOf,defaults} from '../kinds.js';
+import {form} from './form.js';
+import {bulk} from './bulk.js';
 import {t} from '../i18n.js';
-import {esc} from '../ui.js';
-const STY=['casual','work','sport','night'],cl=k=>t('cat.'+k);let tab='c',flt='all',G;
-const redo=async el=>{await reload();draw(el)};
-export function mount(el,{go}){G=go;draw(el);if(state.share){const file=state.share;state.share=null;form(null,()=>redo(el),{file})}}
-function draw(el){
-  const acc=tab==='a',list=state.items.filter(i=>(acc?i.cat==='acc':i.cat!=='acc')&&(flt==='all'||(acc?i.sub:i.cat)===flt));
-  const chips=acc?['all',...SUBS.filter(s=>state.items.some(i=>i.sub===s))]:['all','top','outer','bottom','shoes'];
-  const days=localStorage.lastBackup?Math.floor((Date.now()-localStorage.lastBackup)/864e5):null,label=k=>k==='all'?t('all'):acc?t('sub.'+k):cl(k);
-  el.innerHTML=`<header><h1>${t('nav.wardrobe')}</h1><p class=mut>${state.items.length} ${t('items')} · ${t('local')}${state.items.length&&(days===null||days>=30)?` · <b style="color:var(--ac)">${t('nobackup')}</b>`:''}</p></header>
-  <div class=bar><button class="btn pri" id=add>+ ${t('newp')}</button><button class="btn pri" id=addacc>+ ${t('newa')}</button><button class=btn id=pv>${t('privacy')}</button><button class=btn id=exp>${t('export')}</button><label class=btn style="cursor:pointer">${t('import')}<input type=file id=imp accept=application/json hidden></label>${state.items.length?'':`<button class=btn id=demo>${t('demo')}</button>`}</div>
-  <div class=chips><button class="chip ${acc?'':'on'}" data-tab=c>${t('tab.c')}</button><button class="chip ${acc?'on':''}" data-tab=a>${t('tab.a')}</button></div>
-  <div class=chips>${chips.map(k=>`<button class="chip ${flt===k?'on':''}" data-f=${k}>${label(k)}</button>`).join('')}</div>
-  <div class="grid ${acc?'sm':''}">${list.map(i=>`<article class=item data-id="${i.id}"><img src="${i.cut||i.photo}"><b>${esc(i.name)}</b><span>${esc([i.brand,i.size].filter(Boolean).join(' · '))}${i.brand||i.size?' · ':''}${i.sub?t('sub.'+i.sub):i.kind?t('kind.'+i.kind):cl(i.cat)}</span></article>`).join('')||`<p class=mut>${t('empty')}</p>`}</div>`;
-  const $=s=>el.querySelector(s),again=()=>redo(el);
-  $('#add').onclick=()=>form(null,again);$('#addacc').onclick=()=>form(null,again,{acc:true});$('#pv').onclick=()=>G('privacy');
-  el.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;flt='all';draw(el)});
-  el.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{flt=b.dataset.f;draw(el)});
-  el.querySelectorAll('.item').forEach(a=>a.onclick=()=>form(state.items.find(i=>i.id===a.dataset.id),again));
-  $('#exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({items:state.items.map(({tr,...i})=>i),log:state.log})],{type:'application/json'}));a.download='wardrobe.json';a.click();localStorage.lastBackup=Date.now();draw(el)};
-  $('#imp').onchange=async e=>{try{const f0=e.target.files[0];if(f0.size>150e6)throw 0;const d=JSON.parse(await f0.text());for(const i of(Array.isArray(d)?d:d.items||[]).slice(0,2000)){const c=cleanItem(i);if(c)await db.put(c)}for(const l of(d.log||[]).slice(0,10000)){const c=cleanLog(l);if(c)await db.putLog(c)}again()}catch{alert(t('badfile'))}};
-  $('#demo')?.addEventListener('click',async()=>{const png=async u=>(await toCanvas(u)).toDataURL('image/png');
-    for(const d of await(await fetch('demo/demo.json')).json()){const kd=KINDS[d.kind],cut=await png('demo/'+d.front),cutB=await png('demo/'+d.back);
-      await db.put({id:db.uid(),name:d.name,brand:d.brand||'',size:'',cat:kd.cat,kind:d.kind,view:d.view,warmth:d.warmth||kd.w,styles:kd.st,looks:[],rain:kd.rain,cut,color:dominant(await toCanvas(cut)),cutB,colorB:dominant(await toCanvas(cutB))})}
-    again()});
-}
-function form(it,done,o={}){
-  const n=!it,acc=!!o.acc||it?.cat==='acc';
-  it=it||{name:'',cat:acc?'acc':'top',kind:acc?undefined:'tshirt',warmth:acc?2:1,styles:acc?['casual','work']:['casual','sport'],looks:[],rain:false};
-  const dlg=document.createElement('dialog'),kopt=Object.entries(GROUPS).map(([g,ks])=>`<optgroup label="${cl(g)}">${ks.map(k=>`<option value=${k} ${(it.kind||'tshirt')===k?'selected':''}>${t('kind.'+k)}</option>`).join('')}</optgroup>`).join('');
-  const pic=(nm,cam,lab)=>`<label>${t(lab)}<input type=file name=${nm} accept="image/*"></label><div id=${cam}h class=edhost></div>`;
-  dlg.innerHTML=`<form class=f><h3 style="margin:0">${t(n?'additem':'edititem')} · ${t(acc?'tab.a':'tab.c')}</h3>
-  ${pic('photo','cf','photo')}${acc?'':pic('photob','cb','photob')}
-  <div class=row><label style="flex:1">${t('brush')}<input type=range name=br min=6 max=60 value=22></label><button type=button class=btn id=sg>${t('straight')}</button><button type=button class=btn id=rs>${t('reset')}</button></div><div class=row style="align-items:center"><span class=mut>${t('meth')}</span><button type=button class=btn id=mf>${t('mflat')}</button><button type=button class=btn id=ma>${t('mai')}</button></div><p class=mut style="font-size:12px">${t('erasehelp')}</p>
-  <label>${t('name')}<input name=name required value="${esc(it.name)}"></label>
-  <div class=row><label style="flex:1">${t('brand')}<input name=brand value="${esc(it.brand||'')}"></label><label style="width:90px">${t('size')}<input name=size list=szl value="${esc(it.size||'')}"></label><label style="width:110px">${t('len')}<input name=len type=number step=.5 min=1 max=250 value="${it.len||''}"></label></div>
-  <datalist id=szl>${['XS','S','M','L','XL','XXL'].map(x=>`<option value=${x}>`).join('')}</datalist>
-  ${acc?`<label>${t('sub')}<select name=sub>${SUBS.map(k=>`<option value=${k} ${it.sub===k?'selected':''}>${t('sub.'+k)}</option>`).join('')}</select></label>`
-  :`<label>${t('kind')}<select name=kind>${kopt}</select></label><label id=viewl ${it.cat==='shoes'?'':'hidden'}>${t('view')}<select name=view>${['side','top','front'].map(v=>`<option value=${v} ${(it.view||(it.cat==='shoes'?'top':'side'))===v?'selected':''}>${t('view.'+v)}</option>`).join('')}</select><span class=mut style="text-transform:none;letter-spacing:0">${t('viewhint')}</span></label><label class=chk id=flipl ${it.cat==='shoes'&&(it.view||'top')==='side'?'':'hidden'}><input type=checkbox name=flip ${it.flip?'checked':''}>${t('flip2')}</label><label>${t('warmth')} <output>${it.warmth}</output>/5<input type=range name=warmth min=1 max=5 value=${it.warmth}></label><p class=mut style="font-size:12px;margin-top:-6px">${t('warmthhelp')}</p>`}
-  <div class=chips>${STY.map(k=>`<label class=chk><input type=checkbox name=st value=${k} ${it.styles.includes(k)?'checked':''}>${t('sty.'+k)}</label>`).join('')}</div>
-  <label>${t('looks')}</label><div class=chips>${Object.keys(LOOKS).map(k=>`<label class=chk><input type=checkbox name=lk value=${k} ${(it.looks||[]).includes(k)?'checked':''}>${t('look.'+k)}</label>`).join('')}</div>
-  ${acc?'':`<label class=chk><input type=checkbox name=rain ${it.rain?'checked':''}>${t('rain')}</label>`}
-  <label class=chk><input type=checkbox name=dirty ${it.dirty?'checked':''}>${t('laundry')}</label><p class=mut id=fm></p>
-  <div class=row><button class="btn pri">${t('save')}</button>${n?`<button class=btn name=next value=1>${t('saveadd')}</button>`:''}<button type=button class=btn id=x>${t('cancel')}</button>${n?'':`<button type=button class="btn danger" id=d>${t('delete')}</button>`}</div></form>`;
-  document.body.append(dlg);dlg.showModal();
-  const f=dlg.querySelector('form'),E=nm=>f.elements.namedItem(nm),q=s=>f.querySelector(s),close=()=>{dlg.close();dlg.remove()};
-  let ed=null,edB=null;const mk=async(s,h)=>eraser(q(h),s);
-  const sideShoe=()=>!acc&&KINDS[E('kind').value].cat==='shoes'&&E('view').value==='side';const src={};const load=async(file,back,mode)=>{src[back?'b':'f']=file;q(back?'#cbh':'#cfh').textContent=t('processing');const c=await standardize(file,{straight:!acc&&!sideShoe(),mode});q('#fm').textContent=info.kept?t('kept'):'';if(back)edB=await mk(c,'#cbh');else ed=await mk(c,'#cfh')};
-  if(it.cut)mk(it.cut,'#cfh').then(x=>ed=x);if(it.cutB&&!acc)mk(it.cutB,'#cbh').then(x=>edB=x);if(o.file)load(o.file,false);
-  E('photo').onchange=()=>E('photo').files[0]&&load(E('photo').files[0],false);
-  if(!acc){E('photob').onchange=()=>E('photob').files[0]&&load(E('photob').files[0],true)}
-  E('br').oninput=()=>{ed&&ed.size(E('br').value);edB&&edB.size(E('br').value)};
-  q('#rs').onclick=()=>{ed&&ed.reset();edB&&edB.reset()};q('#sg').onclick=()=>{ed&&ed.fix(straighten);edB&&edB.fix(straighten)};
-  const redo2=m=>{src.f&&load(src.f,false,m);src.b&&load(src.b,true,m)};q('#mf').onclick=()=>redo2('flat');q('#ma').onclick=()=>redo2('ai');
-  const ph=()=>{const kd=E('kind')?KINDS[E('kind').value]:null;E('len').placeholder=lenCm({cat:acc?'acc':kd.cat,kind:E('kind')?.value,sub:E('sub')?.value,size:E('size').value})};
-  E('size').oninput=ph;(E('kind')||E('sub')).addEventListener('change',ph);ph();
-  const syncView=()=>{if(acc)return;const sh=KINDS[E('kind').value].cat==='shoes';q('#viewl').hidden=!sh;q('#flipl').hidden=!(sh&&E('view').value==='side')};syncView();
-  if(!acc)E('kind').addEventListener('change',()=>{const k=KINDS[E('kind').value];E('warmth').value=k.w;q('output').textContent=k.w;E('rain').checked=k.rain;if(k.cat==='shoes'&&n)E('view').value='side';syncView();f.querySelectorAll('[name=st]').forEach(x=>x.checked=k.st.includes(x.value))});
-  if(!acc)E('warmth').oninput=()=>q('output').textContent=E('warmth').value;
-  if(!acc)E('view').addEventListener('change',syncView);
-  dlg.querySelector('#x').onclick=close;
-  dlg.querySelector('#d')?.addEventListener('click',async()=>{if(confirm(t('confirmdel'))){await db.del(it.id);close();done()}});
-  f.onsubmit=async e=>{e.preventDefault();const next=e.submitter&&e.submitter.name==='next';
-    if(!ed){q('#fm').textContent=t('needphoto');return}
-    f.querySelectorAll('button').forEach(b=>b.disabled=true);
-    const cut=ed.get(),color=dominant(await toCanvas(cut));let cutB=it.cutB,colorB=it.colorB;if(edB){cutB=edB.get();colorB=dominant(await toCanvas(cutB))}
-    const {tr:_t,...base}=it,kd=acc?null:KINDS[E('kind').value];
-    await db.put({...base,id:it.id||db.uid(),name:E('name').value.trim(),brand:E('brand').value.trim(),size:E('size').value.trim(),len:E('len').value?+E('len').value:undefined,
-      cat:acc?'acc':kd.cat,kind:acc?undefined:E('kind').value,view:acc||kd.cat!=='shoes'?undefined:E('view').value,flip:acc||kd.cat!=='shoes'||E('view').value!=='side'?undefined:E('flip').checked,sub:acc?E('sub').value:undefined,warmth:acc?2:+E('warmth').value,
-      styles:[...f.querySelectorAll('[name=st]:checked')].map(x=>x.value),looks:[...f.querySelectorAll('[name=lk]:checked')].map(x=>x.value),rain:acc?false:E('rain').checked,dirty:E('dirty').checked,cut,color,cutB,colorB});
-    close();await done();if(next)form(null,done,{acc})};
+import {esc,thumb,toast,undoable,modal,options} from '../ui.js';
+const CHIPS=['all','top','outer','bottom','shoes','acc'],SORTS=['type','recent','name','idle'];
+let place='closet',flt='all',query='',sort='type',sel=null;
+const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+export function mount(el,{go}){
+  let alive=true;const $=s=>el.querySelector(s);
+  el.innerHTML=`<header class=wh><div><h1>${t('nav.wardrobe')}</h1><p class=mut id=sum></p></div><div class=wtools><button class=btn id=pick>${t('select')}</button><button class="btn ic" id=menu aria-label="${t('menu')}">⋯</button></div></header>
+  <div class=seg role=group aria-label="${t('place')}">${PLACES.map(p=>`<button data-place=${p}></button>`).join('')}</div>
+  <div class=find><input type=search id=q placeholder="${t('search')}" aria-label="${t('search')}" value="${esc(query)}"><select id=so aria-label="${t('sort')}">${options(SORTS,sort,k=>t('sort.'+k))}</select></div>
+  <div class="chips scroll">${CHIPS.map(k=>`<button class=chip data-f=${k}>${k==='all'?t('all'):t('cat.'+k)}</button>`).join('')}</div>
+  <div id=wash></div><div class=grid id=grid></div><button class=fab id=add aria-label="${t('additem')}">+</button><div class=selbar id=selbar hidden></div>`;
+  const list=()=>{const n=norm(query),last=lastWorn(),ord=Object.keys(KINDS),cat=i=>CHIPS.indexOf(i.cat)*100+ord.indexOf(i.kind);
+    const by={type:(a,b)=>cat(a)-cat(b)||nameOf(a).localeCompare(nameOf(b)),recent:(a,b)=>(b.added||0)-(a.added||0),name:(a,b)=>nameOf(a).localeCompare(nameOf(b)),idle:(a,b)=>(last[a.id]||'').localeCompare(last[b.id]||'')}[sort];
+    return state.items.filter(i=>i.place===place&&(flt==='all'||i.cat===flt)&&(!n||norm([nameOf(i),i.brand,i.size,i.kind?t('kind.'+i.kind):i.sub?t('sub.'+i.sub):''].join(' ')).includes(n))).sort(by)};
+  const card=i=>{const on=sel?.has(i.id),sub=[i.brand,i.size,i.sub?t('sub.'+i.sub):i.kind?t('kind.'+i.kind):t('cat.'+i.cat)].filter(Boolean).join(' · ');
+    return`<article class="item${on?' on':''}" data-id="${i.id}"><button class=open${sel?` aria-pressed=${!!on}`:''}>${thumb(i)}<b>${esc(nameOf(i))}</b><span>${esc(sub)}</span>${i.view?`<em class=warn>${t('fixphoto')}</em>`:i.m?.opaque?`<em class=warn>${t('hasbg')}</em>`:''}</button>
+    ${sel?'':`<div class=mv>${PLACES.filter(p=>p!==i.place).map(p=>`<button data-to=${p} aria-label="${esc(t('moveto',{a:nameOf(i),b:t('place.'+p)}))}">${t('place.'+p)}</button>`).join('')}</div>`}</article>`};
+  const draw=()=>{if(!alive)return;const l=list(),n=state.items.length,days=localStorage.lastBackup?Math.floor((Date.now()-localStorage.lastBackup)/864e5):null;
+    $('#sum').innerHTML=`${n} ${t('items')} · ${t('local')}${n&&(days===null||days>=30)?` · <b class=ac>${t('nobackup')}</b>`:''}`;
+    el.querySelectorAll('[data-place]').forEach(b=>{const p=b.dataset.place;b.innerHTML=`${t('place.'+p)} <i>${state.items.filter(i=>i.place===p).length}</i>`;b.setAttribute('aria-pressed',p===place)});
+    el.querySelectorAll('[data-f]').forEach(b=>{b.classList.toggle('on',b.dataset.f===flt);b.setAttribute('aria-pressed',b.dataset.f===flt)});
+    $('#pick').textContent=t(sel?'cancel':'select');$('#pick').hidden=!n;$('#add').hidden=!!sel;
+    $('#wash').innerHTML=place==='laundry'&&state.items.some(i=>i.place==='laundry')?`<button class="btn pri" id=wb>${t('wash')}</button>`:'';
+    if($('#wb'))$('#wb').onclick=async()=>{const m=await move(state.items.filter(i=>i.place==='laundry').map(i=>i.id),'closet');draw();undoable(t('washed',{n:m.n}),undo(m))};
+    $('#grid').innerHTML=l.map(card).join('')||`<div class=empty><p>${t(!n?'empty.all':query||flt!=='all'?'empty.find':'empty.'+place)}</p>${n?'':`<button class="btn pri" data-a=add>${t('additem')}</button><button class=btn data-a=demo>${t('demo')}</button>`}</div>`;
+    const bar=$('#selbar');bar.hidden=!sel;document.body.classList.toggle('selecting',!!sel);
+    if(sel)bar.innerHTML=`<span>${t('selected',{n:sel.size})}</span><div class=row>${PLACES.filter(p=>p!==place).map(p=>`<button class=btn data-all=${p}${sel.size?'':' disabled'}>${t('place.'+p)}</button>`).join('')}<button class="btn danger" data-del${sel.size?'':' disabled'}>${t('delete')}</button></div>`};
+  const undo=m=>async()=>{await m.undo();draw()};
+  const open=(it,o)=>form(it,draw,o);
+  el.querySelectorAll('[data-place]').forEach(b=>b.onclick=()=>{place=b.dataset.place;if(sel)sel.clear();draw()});
+  el.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{flt=b.dataset.f;draw()});
+  $('#q').oninput=e=>{query=e.target.value.trim();draw()};$('#so').onchange=e=>{sort=e.target.value;draw()};
+  $('#pick').onclick=()=>{sel=sel?null:new Set();draw()};
+  $('#grid').onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.a)return b.dataset.a==='add'?add():demo();
+    const i=state.items.find(x=>x.id===b.closest('.item').dataset.id);
+    if(b.dataset.to){const m=await move([i.id],b.dataset.to);draw();return undoable(t('moved',{a:nameOf(i),b:t('place.'+b.dataset.to)}),undo(m))}
+    if(sel){sel.has(i.id)?sel.delete(i.id):sel.add(i.id);return draw()}
+    open(i)};
+  $('#selbar').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const ids=[...sel];sel=null;
+    if(b.dataset.all){const m=await move(ids,b.dataset.all);draw();undoable(t('movedn',{n:m.n,b:t('place.'+b.dataset.all)}),undo(m))}
+    else{const old=state.items.filter(i=>ids.includes(i.id));for(const i of old)await dropItem(i.id);draw();undoable(t('deletedn',{n:old.length}),async()=>{for(const i of old)await putItem(i);draw()})}};
+  const add=()=>{const d=modal(`<div class=menu><button data-a=p>${t('newp')}</button><button data-a=a>${t('newa')}</button><label class=mi>${t('bulk')}<input type=file id=many accept="image/*" multiple class=vh></label><p class=mut>${t('bulkhelp')}</p></div>`,'pop',true);d.setAttribute('aria-label',t('additem'));
+    d.querySelector('[data-a=p]').onclick=()=>{d.close();open(null)};d.querySelector('[data-a=a]').onclick=()=>{d.close();open(null,{acc:true})};
+    d.querySelector('#many').onchange=e=>{const f=[...e.target.files];d.close();if(f.length)bulk(f,draw)}};
+  $('#add').onclick=add;
+  $('#menu').onclick=()=>{const d=modal(`<div class=menu><button data-a=exp>${t('export')}</button><label class=mi>${t('import')}<input type=file id=imp accept="application/json,.json" class=vh></label><button data-a=pv>${t('privacy')}</button></div>`,'pop',true);d.setAttribute('aria-label',t('menu'));
+    d.querySelector('[data-a=exp]').onclick=()=>{d.close();save()};d.querySelector('[data-a=pv]').onclick=()=>{d.close();go('privacy')};
+    d.querySelector('#imp').onchange=e=>{const f=e.target.files[0];d.close();if(f)load(f)}};
+  // The file is assembled from one part per piece, so the whole wardrobe is never held as a single string.
+  const save=async()=>{const parts=['{"version":4,"items":['];for(const [n,i] of state.items.entries()){const {thumb:_t,m:_m,color:_c,colorB:_b,...r}=i;parts.push((n?',':'')+JSON.stringify(await db.inline(r)))}
+    parts.push(`],"log":${JSON.stringify(state.log)}}`);const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(parts,{type:'application/json'}));a.download='wardrobe.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);localStorage.lastBackup=Date.now();draw()};
+  const load=async f=>{let d;try{if(f.size>4e8)throw 0;d=JSON.parse(await f.text())}catch{return toast(t('badfile'))}
+    const raw=(Array.isArray(d)?d:Array.isArray(d?.items)?d.items:[]).slice(0,2000),logs=Array.isArray(d?.log)?d.log.slice(0,10000):[];let ok=0;if(!raw.length&&!logs.length)return toast(t('badfile'));
+    try{for(const [n,r] of raw.entries()){toast(t('importing',{a:n+1,b:raw.length}),'',null,true);const c=cleanItem(r),i=c&&await complete(c);if(i?.thumb){await db.put(i);ok++}}
+      for(const l of logs){const c=cleanLog(l);if(c)await db.putLog(c)}}catch(e){console.warn('import failed',e);await reload();draw();return toast(t('savefail'))}
+    await reload();draw();toast(t('imported',{a:ok,b:raw.length}))};
+  const demo=async()=>{let n=0;for(const d of await(await fetch('demo/demo.json')).json()){const get=async u=>(await fetch('demo/'+u)).blob(),kd=KINDS[d.kind],b={cat:kd.cat,kind:d.kind},x=defaults(b);
+      await putItem({id:db.uid(),added:Date.now()+n++,place:'closet',...b,name:d.name,brand:d.brand||'',size:'',warmth:d.warmth||x.w,formality:x.f,rain:x.rain,occ:x.occ,looks:x.looks,cut:await get(d.front),cutB:d.back?await get(d.back):undefined})}
+    draw()};
+  draw();
+  if(state.share){const file=state.share;state.share=null;open(null,{file})}
+  return()=>{alive=false;sel=null;document.body.classList.remove('selecting')};
 }
