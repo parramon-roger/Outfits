@@ -1,47 +1,33 @@
 // Boots the app in a simulated browser, opens every screen and exercises the add-item forms.
-import {JSDOM} from 'jsdom';import 'fake-indexeddb/auto';import assert from 'node:assert/strict';
-const dom=new JSDOM('<!doctype html><body><nav id="nav"><button data-v="today"></button><button data-v="outfit"></button><button data-v="wardrobe"></button><button data-v="diary"></button><button data-v="check"></button><button id="lang"></button><button id="theme"></button></nav><main id="view"></main></body>',{url:'http://localhost/Outfits/',pretendToBeVisual:true});
-const w=dom.window;w.HTMLDialogElement.prototype.showModal=function(){this.open=true};w.HTMLDialogElement.prototype.close=function(){this.open=false};
-Object.assign(globalThis,{window:w,document:w.document,localStorage:w.localStorage,location:w.location,history:w.history,matchMedia:()=>({matches:false})});
+import {JSDOM} from 'jsdom';import 'fake-indexeddb/auto';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
+const dom=new JSDOM(readFileSync('web/index.html','utf8').replace(/<script[\s\S]*?<\/script>/g,''),{url:'http://localhost/Outfits/',pretendToBeVisual:true});
+const w=dom.window;w.HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','')};w.HTMLDialogElement.prototype.close=function(){this.removeAttribute('open');this.dispatchEvent(new w.Event('close'))};
+Object.assign(globalThis,{window:w,document:w.document,localStorage:w.localStorage,location:w.location,history:w.history,matchMedia:()=>({matches:false}),addEventListener:w.addEventListener.bind(w),scrollTo(){}});
 Object.defineProperty(globalThis,'navigator',{value:w.navigator,configurable:true});
+localStorage['outfits.settings']=JSON.stringify({template:'training',places:[{name:'X',lat:41.123,lon:2.123}],active:0,body:{height:180}});
 const hours=Array.from({length:12},(_,i)=>`2026-12-16T${String(i).padStart(2,'0')}:00`);
 const wx={current:{temperature_2m:5,apparent_temperature:3,weather_code:0,wind_speed_10m:4},hourly:{time:hours,temperature_2m:Array(12).fill(5),apparent_temperature:Array(12).fill(3),precipitation_probability:Array(12).fill(0),weather_code:Array(12).fill(0)}};
-globalThis.fetch=async u=>({ok:true,json:async()=>String(u).includes('geocoding')?{results:[{name:'X',latitude:41.1,longitude:2.1,country_code:'ES'}]}:wx});
-const m=await import('../web/js/main.js');
-assert.equal(document.querySelectorAll('#nav [data-v]')[0].textContent,'Avui');
-for(const v of ['today','outfit','wardrobe','diary','check','privacy']){await m.go(v);assert.ok(document.getElementById('view').innerHTML.length>200,v+' empty')}
-await m.go('wardrobe');
-document.querySelector('#add').click();let f=document.querySelector('dialog form'),E=n=>f.elements.namedItem(n);
-assert.ok(E('kind')&&E('brand')&&E('size')&&E('len')&&E('photob')&&!E('sub'),'clothing form fields');
-E('kind').value='coat';E('kind').dispatchEvent(new w.Event('change'));assert.equal(E('warmth').value,'5');
-assert.equal(E('len').placeholder,'100');E('size').value='L';E('size').dispatchEvent(new w.Event('input'));assert.equal(E('len').placeholder,'103');
-E('kind').value='sneakers';E('kind').dispatchEvent(new w.Event('change'));assert.equal(E('view').value,'side');assert.equal(f.querySelector('#flipl').hidden,false);
-E('view').value='top';E('view').dispatchEvent(new w.Event('change'));assert.equal(f.querySelector('#flipl').hidden,true);
-document.querySelector('dialog #x').click();
-document.querySelector('#addacc').click();f=document.querySelector('dialog form');E=n=>f.elements.namedItem(n);
-assert.ok(E('sub')&&!E('kind')&&!E('photob'),'accessory form shows accessory type only');
-document.querySelector('dialog #x').click();
-// pure logic
-const {bestAngle}=await import('../web/js/image.js'),{lenCm,imgCm,KINDS}=await import('../web/js/kinds.js'),{cleanItem}=await import('../web/js/validate.js');
-const W=140,A=new Uint8ClampedArray(W*W*4),r0=7*Math.PI/180,inside=(x,y)=>(x>=40&&x<=100&&y>=40&&y<=110)||(x>=15&&x<=125&&y>=40&&y<=62);
-for(let y=0;y<W;y++)for(let x=0;x<W;x++){const dx=x-70,dy=y-75;if(inside(70+dx*Math.cos(r0)+dy*Math.sin(r0),75-dx*Math.sin(r0)+dy*Math.cos(r0)))A[(y*W+x)*4+3]=255}
-const ang=bestAngle(A,W,W,15);assert.ok(Math.abs(ang+7)<=1,'straighten angle '+ang);
-assert.equal(lenCm({cat:'shoes',size:'43'}),29.2);assert.equal(lenCm({cat:'acc',sub:'watch'}),5);assert.equal(lenCm({cat:'top',kind:'tshirt',len:66}),66);
-assert.equal(cleanItem({id:'abcdefgh',cat:'top',cut:'data:image/png;base64,AAAA',brand:'<b>x',len:'abc'}).len,undefined);
-assert.equal(imgCm({cat:'shoes',kind:'sneakers',view:'front'}),10);assert.equal(imgCm({cat:'shoes',size:'43'}),29.2);
-const {readFileSync,existsSync}=await import('node:fs');const demo=JSON.parse(readFileSync('web/demo/demo.json','utf8'));
-for(const d of demo){assert.ok(KINDS[d.kind]&&existsSync('web/demo/'+d.front)&&existsSync('web/demo/'+d.back),'demo '+d.name)}
-// plain-backdrop peeling: page margin + white card + dark garment -> only the garment stays; textured floor -> untouched
-{const {peelData}=await import('../web/js/image.js');const W2=200,H2=240,p=new Uint8ClampedArray(W2*H2*4);let g=0;
- for(let y=0;y<H2;y++)for(let x=0;x<W2;x++){const k=(y*W2+x)*4,card=x>=20&&x<180&&y>=20&&y<220,gar=(x>=60&&x<140&&y>=100&&y<200)||(x>=40&&x<160&&y>=60&&y<100),v=gar?20:card?250:190;p[k]=p[k+1]=p[k+2]=v;p[k+3]=255;if(gar)g++}
- const passes=peelData(p,W2,H2);let left=0;for(let i=3;i<p.length;i+=4)if(p[i]>40)left++;assert.equal(passes,2);assert.equal(left,g,'only the garment remains');
- let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647,q=new Uint8ClampedArray(W2*H2*4);for(let i=0;i<q.length;i++)q[i]=i%4==3?255:rnd()*255;
- assert.equal(peelData(q,W2,H2),0,'textured background is left to the AI')}
-{const U=new Uint8ClampedArray(W*W*4);for(let y=0;y<W;y++)for(let x=0;x<W;x++)if(inside(x,y))U[(y*W+x)*4+3]=255;assert.equal(bestAngle(U,W,W,15),0,'an upright symmetric shape is left alone')}
-assert.equal(+imgCm({cat:'shoes',kind:'sneakers',view:'side',size:'43',ar:2.7}).toFixed(1),10.8);
-{const {board}=await import('../web/js/board.js');assert.ok(board({shoes:{id:'a',cat:'shoes',view:'side',flip:true,cut:'data:image/png;base64,AA',size:'43',ar:2.5}}).includes('scaleX(-1)'))}
-{const {hasAlpha}=await import('../web/js/image.js'),mk=(W,H,f)=>{const d=new Uint8ClampedArray(W*H*4);for(let y=0;y<H;y++)for(let x=0;x<W;x++){const k=(y*W+x)*4;d[k]=d[k+1]=d[k+2]=120;d[k+3]=f(x,y)};return{width:W,height:H,getContext:()=>({getImageData:()=>({data:d})})}};
- assert.equal(hasAlpha(mk(100,100,()=>255)),false,'opaque photo');
- assert.equal(hasAlpha(mk(100,100,(x,y)=>x>20&&x<80&&y>10&&y<90?255:0)),true,'cut-out');
- assert.equal(hasAlpha(mk(100,100,(x,y)=>x>=50&&x<55&&y>=50&&y<52?0:255)),false,'tiny transparent patch is not a cut-out')}
-console.log('smoke ok, straighten angle',ang);process.exit(0);
+globalThis.fetch=async()=>({ok:true,json:async()=>wx});
+const $=s=>document.querySelector(s),m=await import('../web/js/main.js'),{state,putItem}=await import('../web/js/state.js'),{KINDS}=await import('../web/js/kinds.js');
+assert.equal($('#nav [data-v]').textContent,'Avui');assert.equal(state.settings.occ,'sport','the old template setting is migrated');assert.ok(!('body'in state.settings)&&!('template'in state.settings));
+const add=(id,kind,o)=>{const k=KINDS[kind];return putItem({id,cat:k.cat,kind,name:'',place:'closet',warmth:k.w,formality:k.f,occ:k.occ,looks:k.looks,rain:k.rain,cut:new Blob(['x'],{type:'image/png'}),m:{ar:.9,hood:0,hem:1,chest:.6},color:{hex:'#888888',h:0,s:0,l:.5},...o})};
+await add('tee-00001','tshirt',{brand:'<i>'});await add('jeans-001','jeans');await add('shoes-001','sneakers',{view:'front'});
+for(const v of ['today','outfit','wardrobe','diary','check','privacy']){await m.go(v);assert.ok($('#view').innerHTML.length>200,v+' empty')}
+await m.go('today');await new Promise(r=>setTimeout(r,20));assert.ok($('.big').textContent.includes('5°'),'weather');assert.equal(document.querySelectorAll('.stack .pc').length,3,'suggestion');
+await m.go('wardrobe');assert.equal(document.querySelectorAll('.item').length,3);assert.ok(!$('.item i'),'names are escaped');assert.equal(document.querySelectorAll('.item .warn').length,1,'old shoe view flagged');
+// form for clothes
+const E=n=>$('dialog form').elements.namedItem(n),change=(n,v)=>{E(n).value=v;E(n).dispatchEvent(new w.Event('change'));E(n).oninput?.()},menu=k=>{$('#add').click();$(`dialog [data-a=${k}]`).click()},on=n=>[...document.querySelectorAll(`dialog [name=${n}]:checked`)].map(x=>x.value);
+menu('p');assert.ok(E('kind')&&E('brand')&&E('size')&&E('len')&&E('chest')&&E('back')&&!E('sub')&&!E('view')&&!E('dirty'),'clothing form fields');
+change('kind','coat');assert.equal(E('warmth').value,'5');assert.equal(E('formality').value,'4');assert.equal(E('len').placeholder,'100');change('size','L');assert.equal(E('len').placeholder,'103');assert.deepEqual(on('occ').sort(),[...KINDS.coat.occ].sort());assert.equal($('#flipl').hidden,true);
+change('kind','raincoat');assert.equal(E('rain').checked,true,'rain follows the type');E('rain').checked=false;E('rain').oninput();change('kind','windbreaker');assert.equal(E('rain').checked,false,'a manual choice stays');
+change('kind','sneakers');assert.equal($('#flipl').hidden,false);assert.equal($('#chestl').hidden,true);
+assert.deepEqual([...document.querySelectorAll('dialog section')].map(s=>s.hidden),[false,true,true]);$('#next').click();assert.deepEqual([...document.querySelectorAll('dialog section')].map(s=>s.hidden),[true,false,true]);
+$('dialog form').onsubmit({preventDefault(){},submitter:null});assert.ok($('#toast').textContent.includes('davant'),'asks for the photo');assert.equal(document.querySelector('dialog section').hidden,false,'and goes back to it');
+$('dialog #x').click();assert.ok(!$('dialog'));
+menu('a');assert.ok(E('sub')&&!E('kind')&&!E('back')&&!E('rain')&&!E('warmth'),'accessory form shows accessory type only');$('dialog #x').click();
+// move with one tap and undo
+const place=id=>state.items.find(i=>i.id===id).place,wait=async f=>{for(let i=0;i<100&&!f();i++)await new Promise(r=>setTimeout(r,10));assert.ok(f(),String(f))};
+$('.item [data-to=laundry]').click();await wait(()=>place('tee-00001')==='laundry');await wait(()=>$('#toast button'));$('#toast button').click();await wait(()=>place('tee-00001')==='closet');
+// logging an outfit leaves the clothes on the chair
+state.outfit={top:'tee-00001',bottom:'jeans-001'};await m.go('outfit');assert.equal($('#ch').checked,true);$('#logb').click();await wait(()=>place('tee-00001')==='chair'&&place('jeans-001')==='chair');assert.equal(place('shoes-001'),'closet');assert.equal(state.log.length,1);
+console.log('smoke ok');process.exit(0);

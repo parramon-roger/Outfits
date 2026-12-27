@@ -8,10 +8,10 @@ export function mount(el){
     card('priv.h.local',`<p>${t('priv.local')}</p>`)+card('priv.h.out',`<p>${t('priv.out')}</p>`)+
     card('priv.lock',`<p>${t('priv.lockinfo')}</p><p class=mut>${t(on?'priv.state.on':'priv.state.off')}</p>`+(on
       ?`<div class=row><button class=btn id=ln>${t('priv.lockNow')}</button><button class="btn danger" id=off>${t('priv.off')}</button></div>`
-      :`<div class=row><input type=password id=pw placeholder="${t('priv.pass')}" autocomplete=new-password><button class="btn pri" id=on>${t('priv.on')}</button></div>`)+`<p class=mut id=msg></p>`)+
+      :`<div class=row><input type=password id=pw aria-label="${t('priv.pass')}" placeholder="${t('priv.pass')}" autocomplete=new-password><button class="btn pri" id=on>${t('priv.on')}</button></div>`)+`<p class=mut id=msg></p>`)+
     card('priv.h.share',`<p>${t('priv.share')}</p>`)+
     card('priv.h.wipe',`<p>${t('priv.wipeinfo')}</p><button class="btn danger" id=wipe>${t('priv.wipe')}</button>`);
-    const $=s=>el.querySelector(s),rewrite=async()=>{for(const i of state.items){const {tr,...x}=i;await db.put(x)}for(const l of state.log)await db.putLog(l)};
+    const $=s=>el.querySelector(s),rewrite=async()=>{for(const i of state.items)await db.put(i);for(const l of state.log)await db.putLog(l)};
     $('#on')&&($('#on').onclick=async()=>{const p=$('#pw').value;if(p.length<6){$('#msg').textContent=t('priv.short');return}$('#on').disabled=true;await cr.setup(p);await rewrite();draw()});
     $('#off')&&($('#off').onclick=async()=>{cr.clear();await rewrite();draw()});
     $('#ln')&&($('#ln').onclick=()=>location.reload());
