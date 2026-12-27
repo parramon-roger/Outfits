@@ -10,9 +10,8 @@ Vanilla ES modules, no bundler. Each concern is one small module with a narrow i
 | `image.js` | crop, measure the silhouette, thumbnail; tools for opaque photos | use another background remover |
 | `weather.js` | `providers[id].forecast(lat,lon)` returns `{now,hours[]}` | add a provider (register + set `settings.provider`) |
 | `recommend.js` | `recommend(items, {feels,pop,last}, occasion, n, must, style)` | use ML or richer style rules |
-| `board.js` | `layout(set)`: every piece placed in cm; `board(set)`: HTML | - |
+| `board.js` | `layout(set)`: every piece placed in cm; `board(set)`: HTML, with a frame each for shoes and accessories | - |
 | `garments.js` | `garments(set)` returns `{group,height}`, on the same layout | plug in true photo-to-3D reconstruction |
-| `body.js` | parametric mannequin (not used at the moment) | use a real rigged avatar (glTF) |
 | `views/*` | `mount(el,{go})` returns optional cleanup | add screens (register in `main.js` and `sw.js`) |
 
 ## Data model (database version 4)
@@ -62,6 +61,12 @@ The T-shirt was 1.5 times as wide as the hoodie; now they match. The size label 
 
 Default sizes: T-shirt M 51 × 72 cm and hoodie/sweatshirt M 56 × 69 cm follow published flat measurements (Gildan 5000: 20 × 29 in; 18500 and 18000: 22 × 27-28 in), jackets M 57 × 69 cm general jacket guides (55-59 × 69-70 cm). The other types are estimates from those. One letter size changes the chest by 7% and the length by 3.5%: between European grading (about 5%) and US grading (10%). Shoes: EU size × 0.68 cm.
 
+## Frames
+Top, bottom and coat share a stage at real scale, because how they look together depends on their proportions. Shoes are photographed from the side and accessories in any way, so next to clothes seen from the front they look wrong, and at real scale a watch is a dot. Each group has its own frame and fills it. A watch with its strap laid open (width under 0.4 of the height) is enlarged around the dial. The frames go below in a tall space and beside in a wide one (container query). The 3D view still places the shoes under the trousers and leaves accessories out.
+
+## Movement
+`glide()` in `ui.js` slides a marker under the active button (places, bottom bar, form steps); `anim()` runs short transitions. Both, and the CSS ones, stop with `prefers-reduced-motion`.
+
 ## Layers
 2D: the coat is drawn in front, aligned at the shoulders, with a soft shadow; the top shows through the opening, at the neck and below a shorter hem. Under a coat only the torso of the top is drawn, because sleeves spread flat would stick out of it. Trousers hang from the waist whatever the length of the coat. The switch is a checkbox and CSS, so it works in every screen without code.
 
@@ -74,7 +79,7 @@ Every combination of top, bottom, optional coat and shoes outside the laundry is
 - Occasion: +3 per piece tagged for it, −2 if not (−6 for sport), −1 per formality level outside its range.
 - Formality: −5 per level when the most and the least formal pieces are more than 2 levels apart (a blazer, 4, with tracksuit trousers, 1). Streetwear accepts any mix.
 - Rain (50% or more): +3 rainproof coat, +2 rainproof shoes. Rain protection comes from the type and can be changed per piece.
-- Rotation: −3 if worn in the last 2 days, +1 if idle for 30. A piece on the chair skips the −3 if the closet has an equivalent (same type and warmth).
+- Rotation: −3 if worn in the last 2 days, +1 if idle for 30. A piece on the chair skips the −3: it is there to be worn again.
 - Colour: −2 per pair of clashing hues, plus the rule of the chosen style.
 
 | Occasion | Formality range |
