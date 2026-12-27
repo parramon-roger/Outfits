@@ -5,7 +5,7 @@ import {toCanvas,prepare} from '../image.js';
 import {photoTools} from '../editor.js';
 import {KINDS,GROUPS,ACCS,OCCS,LOOKS,defaults,formality,lenCm,chestCm,nameOf} from '../kinds.js';
 import {t} from '../i18n.js';
-import {esc,url,toast,undoable,modal,options} from '../ui.js';
+import {esc,url,toast,undoable,modal,options,glide,anim} from '../ui.js';
 export const kindOptions=sel=>Object.entries(GROUPS).map(([g,ks])=>`<optgroup label="${t('cat.'+g)}">${options(ks,sel,k=>t('kind.'+k))}</optgroup>`).join('');
 const same=(a,b)=>[...a].sort().join()===[...b].sort().join();
 // it = item to edit, or null. o: acc = accessory; file = picture to start with; like = previous piece, to add several of the same kind. done(id) runs after a change.
@@ -34,7 +34,7 @@ export function form(it,done,o={}){
   <footer class=sf><button class="btn pri" id=save>${t('save')}</button>${isNew?`<button class=btn id=again>${t('saveadd')}</button>`:''}<button type=button class="btn ic" id=next aria-label="${t('next')}">›</button></footer></form>`,'full');
   dlg.setAttribute('aria-labelledby','ft');
   const f=dlg.querySelector('form'),q=s=>f.querySelector(s),all=s=>[...f.querySelectorAll(s)],checked=n=>all(`[name=${n}]:checked`).map(x=>x.value);
-  let step=1;const show=n=>{step=n;all('[data-p]').forEach(s=>s.hidden=+s.dataset.p!==n);all('[data-s]').forEach(b=>{if(+b.dataset.s===n)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current')});q('#next').hidden=n===3};
+  let step=1;const show=n=>{const d=Math.sign(n-step);step=n;all('[data-p]').forEach(s=>s.hidden=+s.dataset.p!==n);all('[data-s]').forEach(b=>{if(+b.dataset.s===n)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current')});q('#next').hidden=n===3;glide(q('.steps'),'[aria-current]');if(d)anim(q(`[data-p="${n}"]`),[{opacity:0,transform:`translateX(${d*28}px)`},{opacity:1,transform:'none'}])};
   // Values deduced from the type. A value the user has changed is left alone when the type changes.
   const d0=defaults(it),mine={warmth:!!it.warmth&&it.warmth!==d0.w,formality:!!it.formality&&it.formality!==d0.f,rain:!isNew&&!!it.rain!==d0.rain,occ:!!it.occ&&!same(it.occ,d0.occ),looks:!!it.looks&&!same(it.looks,d0.looks)};
   const setBoxes=(n,v)=>all(`[name=${n}]`).forEach(x=>x.checked=v.includes(x.value));

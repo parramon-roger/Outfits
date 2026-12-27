@@ -12,6 +12,14 @@ export function toast(msg,action,fn,hold){
   if(action){const b=Object.assign(document.createElement('button'),{textContent:action,className:'btn'});b.onclick=()=>{hide();fn()};el.append(b)}
   // A modal dialog hides the rest of the page: the message moves into it to stay visible and reachable.
   ([...document.querySelectorAll('dialog[open]')].pop()||document.body).append(el);el.classList.add('on');if(!hold)timer=setTimeout(hide,action?7000:3500)}
+// Animations respect the system setting and are never needed for anything to work.
+export const anim=(el,frames,ms=240)=>matchMedia('(prefers-reduced-motion:reduce)').matches?null:el.animate?.(frames,{duration:ms,easing:'cubic-bezier(.2,.8,.2,1)'});
+// Marker that slides under the active button of a group. Call it again whenever the active one changes.
+export function glide(host,active){
+  let m=host.querySelector(':scope>.thumb');const first=!m;if(first){m=document.createElement('i');m.className='thumb';host.prepend(m);new ResizeObserver(()=>glide(host,active)).observe(host)}
+  const a=host.querySelector(active);m.classList.toggle('off',!a);if(!a)return;
+  if(first)m.style.transition='none';Object.assign(m.style,{width:a.offsetWidth+'px',height:a.offsetHeight+'px',transform:`translate(${a.offsetLeft}px,${a.offsetTop}px)`});
+  if(first){void m.offsetWidth;m.style.transition=''}}
 export const undoable=(msg,undo)=>toast(msg,t('undo'),undo);
 // Modal dialog that removes itself however it is closed (button, Esc, Android back). `back` = a tap outside closes it.
 export function modal(html,cls,back){

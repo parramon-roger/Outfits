@@ -29,7 +29,7 @@ export function mount(el,{go}){
   el.onclick=e=>{const b=e.target.closest('button');if(!b)return;
     if(e.target.dataset.x!==undefined){S.places.splice(+e.target.dataset.x,1);S.active=0;save();return refresh()}
     if(b.dataset.p){S.active=+b.dataset.p;ri=0;save();refresh()}
-    else if(b.dataset.n){ri=(ri+ +b.dataset.n+recs.length)%recs.length;fit()}
+    else if(b.dataset.n){ri=(ri+ +b.dataset.n+recs.length)%recs.length;$('#fit').style.setProperty('--dir',b.dataset.n);fit()}
     else if(b.dataset.pick){state.outfit=Object.fromEntries(Object.entries(recs[ri].set).filter(([,v])=>v).map(([k,v])=>[k,v.id]));go('outfit')}};
   el.onchange=e=>{if(e.target.id==='look'||e.target.id==='occ'){S[e.target.id]=e.target.value;ri=0;save();fit()}};
   $('#loc').onclick=()=>locate().then(p=>addPlace({...p,name:t('here')})).catch(()=>{$('#q').placeholder=t('blocked')});

@@ -34,9 +34,8 @@ export function recommend(items,{feels,pop,last={}},occ='daily',n=3,must=null,lo
   const by=c=>items.filter(i=>i.cat===c),wet=pop>=50,rule=RULES[look];
   const tops=by('top'),bots=by('bottom'),shoes=by('shoes');
   if(!tops.length||!bots.length)return[];
-  // A piece on the chair is meant to be worn again: being worn recently only counts against it when the closet has no equivalent (same type and warmth).
-  const twin=i=>items.some(x=>x.id!==i.id&&x.place!=='chair'&&x.cat===i.cat&&x.kind===i.kind&&x.warmth===i.warmth);
-  const rotate=i=>{const d=last[i.id]?(Date.now()-new Date(last[i.id]))/864e5:99;return d>30?1:d<2&&(i.place!=='chair'||!twin(i))?-3:0};
+  // A piece on the chair is there to be worn again, so having been worn recently does not count against it.
+  const rotate=i=>{const d=last[i.id]?(Date.now()-new Date(last[i.id]))/864e5:99;return d>30?1:d<2&&i.place!=='chair'?-3:0};
   // What each piece scores by itself, worked out once; clashes between two pieces are remembered too. A full wardrobe has over 100,000 combinations.
   const own=i=>({i,f:formality(i),bold:!neutral(i),sc:(i.occ.includes(occ)?3:occ==='sport'?-6:-2)-off(formality(i),RANGE[occ])+rotate(i)+(rule?(i.looks.includes(look)?3:0)-off(formality(i),rule.f):0),hit:new Map()});
   const pair=(x,y)=>{if(!x.bold||!y.bold)return 0;let v=x.hit.get(y);if(v===undefined)x.hit.set(y,v=clash(x.i,y.i)?2:0);return v};

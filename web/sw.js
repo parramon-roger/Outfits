@@ -1,6 +1,6 @@
 // Offline shell. Every version is stored whole when it is installed and served from there, so files of two versions are never mixed.
 // Change C whenever anything under web/ changes. The weather is never cached.
-const C='outfits-v14';
+const C='outfits-v15';
 const SHELL=['./','css/style.css','manifest.webmanifest','icons/icon.svg','icons/icon-192.png','icons/icon-512.png','vendor/fonts/doto-800-latin.woff2','vendor/three.module.js','vendor/addons/controls/OrbitControls.js',
  ...['main','crypto','i18n','state','store','migrate','kinds','image','ui','weather','recommend','board','validate','editor','garments','views/today','views/outfit','views/wardrobe','views/form','views/bulk','views/diary','views/check','views/privacy','views/studio'].map(f=>`js/${f}.js`)];
 // Versions up to 13 have no update notice and refresh file by file: they are replaced at once, and their pages reloaded.

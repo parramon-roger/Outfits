@@ -1,19 +1,19 @@
 import * as cr from './crypto.js';
 import {t,setLang,lang} from './i18n.js';
 import {reload,state} from './state.js';
-import {toast} from './ui.js';
+import {toast,glide} from './ui.js';
 const views={today:()=>import('./views/today.js'),wardrobe:()=>import('./views/wardrobe.js'),studio:()=>import('./views/studio.js'),outfit:()=>import('./views/outfit.js'),check:()=>import('./views/check.js'),privacy:()=>import('./views/privacy.js'),diary:()=>import('./views/diary.js')};
 const $=id=>document.getElementById(id),root=document.documentElement,el=$('view');let cleanup,now,turn=0;
 export async function go(name){
   if(!views[name])name='today';
   const mine=++turn;cleanup?.();cleanup=null;now=name;
-  document.querySelectorAll('#nav [data-v]').forEach(b=>{if(b.dataset.v===name)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+  document.querySelectorAll('#nav [data-v]').forEach(b=>{if(b.dataset.v===name)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});glide($('nav'),'[aria-current]');
   if(location.hash!=='#'+name)location.hash=name;
   const view=await views[name]();if(mine!==turn)return; // another tab was chosen while this one was loading
   el.innerHTML='';el.classList.remove('enter');void el.offsetWidth;el.classList.add('enter');scrollTo(0,0);cleanup=view.mount(el,{go});
 }
 const page=()=>location.hash.slice(1)||'today';
-const paint=()=>{document.querySelectorAll('#nav [data-v]').forEach(b=>b.textContent=t('nav.'+b.dataset.v));$('lang').textContent=lang()==='ca'?'EN':'CA';$('lang').setAttribute('aria-label',t('lang'));$('theme').setAttribute('aria-label',t('theme'));root.lang=lang()};
+const paint=()=>{document.querySelectorAll('#nav [data-v]').forEach(b=>b.textContent=t('nav.'+b.dataset.v));$('lang').textContent=lang()==='ca'?'EN':'CA';$('lang').setAttribute('aria-label',t('lang'));$('theme').setAttribute('aria-label',t('theme'));root.lang=lang();glide($('nav'),'[aria-current]')};
 const dark=()=>(root.dataset.theme||(matchMedia('(prefers-color-scheme:light)').matches?'light':'dark'))==='dark';
 const bar=()=>document.querySelector('meta[name=theme-color]').content=dark()?'#0a0a0a':'#e9e7e2';
 if(localStorage.theme)root.dataset.theme=localStorage.theme;
