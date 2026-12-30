@@ -16,14 +16,17 @@ const R={
 'all':['Tot','All'],'empty':['Encara no hi ha res aquí.','Nothing here yet.'],'confirmdel':['Vols esborrar aquesta peça?','Delete this item?'],'badfile':['Fitxer de còpia no vàlid','Invalid backup file'],
 'photo':['Foto del davant (millor PNG amb el fons ja tret)','Front photo (best: PNG with the background already removed)'],'photob':['Foto del darrere (opcional)','Back photo (optional)'],'name':['Nom','Name'],'type':['Tipus','Type'],'warmth':['Abrigada','Warmth'],'rain':['Resistent a l’aigua','Water-resistant'],
 'laundry':['A la bugada (no se suggereix)','In the laundry (skipped in suggestions)'],'looks':['Estils','Styles'],'save':['Desa','Save'],'cancel':['Cancel·la','Cancel'],'delete':['Esborra','Delete'],'processing':['Processant…','Processing…'],
-'outfit.sub':['Tria peces o deixa que l’estilista triï, i mira el look sencer.','Pick pieces or let the stylist choose, then see the full look.'],'suggest':['● Suggereix pel temps actual','● Suggest for current weather'],'none':['Cap','None'],'bugada':['(bugada)','(laundry)'],'d3':['Veure en 3D','View in 3D'],
+'outfit.sub':['Tria peces o deixa que l’estilista triï, i mira el look sencer.','Pick pieces or let the stylist choose, then see the full look.'],'suggest':['● Suggereix pel temps actual','● Suggest for current weather'],'none':['Cap','None'],'bugada':['(bugada)','(laundry)'],
 'acc1':['Complement 1','Accessory 1'],'acc2':['Complement 2','Accessory 2'],'acc3':['Complement 3','Accessory 3'],'nothing':['Encara no has triat res.','Nothing selected yet.'],
 'check.sub':['Foto o captura d’una peça que vols comprar. Mira amb què combina i què ja tens de semblant.','Photo or screenshot of something you might buy. See what it matches and what you already own.'],
 'choose':['Tria una foto','Choose photo'],'cleaning':['Netejant la foto…','Cleaning photo…'],'verdict':['Veredicte','Verdict'],
 'sim':['Ja tens {n} peça(es) semblant(s): {names}.','You already own {n} similar piece(s): {names}.'],'nosim':['No tens res de semblant.','Nothing similar in your wardrobe.'],
 'works':['Combina amb {a} de {b} peces pel color.','Works with {a} of {b} pieces by colour.'],'noouts':['Afegeix peces de dalt i de baix per veure outfits.','Add tops and bottoms to see outfits.']
 ,'warmthhelp':['1 estiu · 2 lleuger · 3 entretemps · 4 hivern · 5 molt d’abric','1 summer · 2 light · 3 mid-season · 4 winter · 5 very warm']
-,'flip':['Davant / darrere','Front / back'],'slot':['Moment','Occasion'],'slot.work':['Feina','Work'],'slot.gym':['Gimnàs','Gym'],'slot.out':['Sortir','Going out'],'slot.home':['Casa','Home'],'slot.other':['Altre','Other']
+,'flip':['Darrere','Back'],'slot':['Moment','Occasion'],'slot.work':['Feina','Work'],'slot.gym':['Gimnàs','Gym'],'slot.out':['Sortir','Going out'],'slot.home':['Casa','Home'],'slot.other':['Altre','Other']
+,'lay.top':['1a capa · samarreta','1st layer · T-shirt'],'lay.mid':['2a capa · jersei','2nd layer · sweater'],'lay.outer':['3a capa · jaqueta','3rd layer · jacket'],'opt':['(opcional)','(optional)'],'others':['Altres peces','Other pieces']
+,'v.all':['Totes','All'],'v.top':['Només la 1a','1st only'],'v.mid':['Fins a la 2a','Up to 2nd'],'v.outer':['Amb jaqueta','With jacket']
+,'edit':['Edita','Edit'],'editing':['Estàs editant l’outfit del {d}','Editing the outfit of {d}'],'savech':['Desa els canvis','Save changes'],'replace':['Ja hi ha un outfit registrat aquest dia i moment. El vols substituir?','An outfit is already logged for this day and occasion. Replace it?']
 ,'privacy':['Privadesa i dades','Privacy & data'],'priv.title':['Privadesa i dades','Privacy & data'],
 'priv.h.local':['On són les teves dades','Where your data lives'],
 'priv.local':['L’armari, les fotos i el registre es guarden només en aquest dispositiu, dins del navegador. No hi ha servidor ni comptes: ningú més, ni tan sols qui ha fet l’app, els pot veure. Les fotos es tornen a codificar i es guarden sense metadades (sense GPS).','Your wardrobe, photos and log are stored only on this device, inside the browser. There is no server or account: nobody else, not even the app’s author, can see them. Photos are re-encoded and stored without metadata (no GPS).'],
@@ -46,7 +49,7 @@ const R={
 ,'flip2':['Punta cap a l’esquerra','Toe pointing left'],'viewhint':['Recomanat: de costat, una sola sabata, punta cap a la dreta.','Recommended: side view, a single shoe, toe pointing right.'],'kept':['Fons ja transparent: es conserva tal qual.','Already transparent: kept as is.']
 ,'nav.diary':['Registre','Log'],'diary.sub':['Què t’has posat i com t’ha anat.','What you wore and how it went.'],'stats':['Estadístiques','Stats'],'worn':['Més portades','Most worn'],'idle':['Fa 30 dies o més que no les portes','Not worn in 30+ days'],
 'avg':['Valoració mitjana','Average rating'],'logged':['outfits registrats','outfits logged'],'reuse':['Torna-ho a posar','Wear again'],'noday':['Cap outfit aquest dia.','No outfit on this day.'],'rate':['Valora','Rate'],
-'logit':['Registra aquest outfit','Log this outfit'],'date':['Data','Date'],'studio.title':['Vista 3D','3D view'],'studio.hint':['Arrossega per girar, roda o pessiga per fer zoom.','Drag to rotate, scroll or pinch to zoom.'],'back':['Torna a l’outfit','Back to outfit'],
+'logit':['Registra aquest outfit','Log this outfit'],'date':['Data','Date'],
 'brush':['Mida de la goma','Eraser size'],'reset':['Restaura','Reset'],'erasehelp':['Esborra el que sobri (penjador, fons) amb el dit o el ratolí.','Erase leftovers (hanger, background) with finger or mouse.']};
 let L=localStorage.lang||'ca';
 export const lang=()=>L;

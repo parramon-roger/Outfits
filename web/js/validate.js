@@ -7,7 +7,7 @@ const S=(v,n=80)=>typeof v==='string'?v.slice(0,n):'';
 const num=(v,a,b,d)=>Number.isFinite(+v)?Math.min(b,Math.max(a,+v)):d;
 const arr=(v,ok)=>(Array.isArray(v)?v:[]).filter(k=>ok.includes(k));
 const col=c=>c&&typeof c==='object'?{hex:/^#[0-9a-f]{6}$/i.test(c.hex)?c.hex:'#888888',h:num(c.h,0,360,0),s:num(c.s,0,1,0),l:num(c.l,0,1,.5)}:undefined;
-export const CATS=['top','bottom','outer','shoes','acc'],SLOTS=['work','gym','out','home','other'],KEYS=['top','bottom','outer','shoes','acc1','acc2','acc3'];
+export const CATS=['top','bottom','outer','shoes','acc'],SLOTS=['work','gym','out','home','other'],KEYS=['top','mid','bottom','outer','shoes','acc1','acc2','acc3'];
 export function cleanItem(x){
   if(!x||typeof x!=='object'||!ID.test(x.id||'')||!CATS.includes(x.cat))return null;
   const cut=img(x.cut),photo=img(x.photo);if(!cut&&!photo)return null;

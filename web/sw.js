@@ -1,5 +1,5 @@
-// Offline shell: stale-while-revalidate for same-origin files and the three.js CDN. Weather API is never cached.
-const C='outfits-v13';
+// Offline shell: stale-while-revalidate for same-origin files and jsDelivr (background-removal library). Weather API is never cached.
+const C='outfits-v14';
 self.addEventListener('install',e=>self.skipWaiting());
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C&&x!=='share').map(x=>caches.delete(x)))).then(()=>clients.claim())));
 self.addEventListener('fetch',e=>{

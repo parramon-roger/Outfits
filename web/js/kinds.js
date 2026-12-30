@@ -11,6 +11,16 @@ export const KINDS={
  sneakers:K('shoes',2,['casual','sport','night']),running:K('shoes',2,['sport']),boots:K('shoes',4,['casual','night']),dressshoes:K('shoes',2,['work','night']),loafers:K('shoes',2,['work','casual']),sandals:K('shoes',1,['casual'])};
 export const GROUPS={top:[],outer:[],bottom:[],shoes:[]};
 for(const [k,v] of Object.entries(KINDS))GROUPS[v.cat].push(k);
+// Dressing order. Tops are worn as 1st layer ('top': T-shirt, shirt...) or 2nd layer ('mid': sweater, hoodie...); 'outer' is the jacket.
+// Every layer is optional. Tops saved without a type are placed by warmth.
+const MID=['sweater','sweatshirt','hoodie','fleece'];
+export const UPPER=['top','mid','outer'];
+export const layerOf=i=>i.cat==='top'&&(i.kind?MID.includes(i.kind):i.warmth>=3)?'mid':i.cat;
+// What a slot accepts: `usual` pieces first, then `other` possible ones (e.g. an open shirt or a vest as 2nd layer).
+export const choices=(items,slot)=>{const usual=items.filter(i=>layerOf(i)===slot);
+  return{usual,other:slot==='top'||slot==='mid'?items.filter(i=>!usual.includes(i)&&(i.cat==='top'||slot==='mid'&&i.kind==='vest')):[]}};
+// Outfits logged before layers existed keep a lone sweater in 'top': read it as the 2nd layer, which leaves the 1st free to fill in.
+export const relayer=(ids,byId)=>{const x=byId[ids.top];if(!x||ids.mid||layerOf(x)!=='mid')return{...ids};const {top,...r}=ids;return{...r,mid:top}};
 // Real-world size: used to scale pieces against each other. Lengths in cm for size M (top/outer: shoulder to hem; bottom: outseam).
 const LEN={tshirt:70,tank:68,polo:71,sportshirt:70,longsleeve:70,shirt:74,sweater:66,sweatshirt:68,hoodie:69,fleece:68,jacket:68,denimjacket:62,bomber:62,blazer:74,vest:66,windbreaker:70,raincoat:85,coat:100,puffer:75,jeans:104,chinos:102,trousers:104,cargo:104,joggers:100,tracksuit:100,leggings:98,shorts:50,sportshorts:42,skirt:50};
 const SZ={XXS:.9,XS:.94,S:.97,M:1,L:1.03,XL:1.06,XXL:1.09,'3XL':1.12};

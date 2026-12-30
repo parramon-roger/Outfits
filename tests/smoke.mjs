@@ -44,4 +44,28 @@ assert.equal(+imgCm({cat:'shoes',kind:'sneakers',view:'side',size:'43',ar:2.7}).
  assert.equal(hasAlpha(mk(100,100,()=>255)),false,'opaque photo');
  assert.equal(hasAlpha(mk(100,100,(x,y)=>x>20&&x<80&&y>10&&y<90?255:0)),true,'cut-out');
  assert.equal(hasAlpha(mk(100,100,(x,y)=>x>=50&&x<55&&y>=50&&y<52?0:255)),false,'tiny transparent patch is not a cut-out')}
+// layers: 1st (T-shirt) + 2nd (sweater) + jacket, all optional
+{const {layerOf,choices,relayer}=await import('../web/js/kinds.js'),{recommend,note}=await import('../web/js/recommend.js'),{board}=await import('../web/js/board.js'),{cleanLog}=await import('../web/js/validate.js'),{state}=await import('../web/js/state.js'),db=await import('../web/js/store.js');
+ const mk=(kind,o)=>({id:kind+'-00000',name:kind,kind,cat:KINDS[kind].cat,warmth:KINDS[kind].w,styles:KINDS[kind].st,looks:[],color:{h:0,s:0,l:.4},cut:'data:image/png;base64,AA',...o});
+ const it=['tshirt','sweater','vest','coat','jeans','sneakers'].map(k=>mk(k)),[tee,swe,vest,coat]=it,by=Object.fromEntries(it.map(i=>[i.id,i]));
+ assert.deepEqual([tee,swe,coat,{cat:'top',warmth:4},{cat:'top',warmth:1}].map(layerOf),['top','mid','outer','mid','top']);
+ assert.deepEqual(choices(it,'mid'),{usual:[swe],other:[tee,vest]});
+ assert.deepEqual(relayer({top:swe.id,bottom:'x'},by),{mid:swe.id,bottom:'x'},'old log: a lone sweater becomes the 2nd layer');
+ assert.deepEqual(relayer({top:swe.id,mid:vest.id},by),{top:swe.id,mid:vest.id},'a chosen order is respected');
+ assert.equal(cleanLog({date:'2026-12-01',ids:{top:tee.id,mid:swe.id}}).ids.mid,swe.id,'2nd layer survives export/import');
+ const cold=recommend(it,{feels:-2,pop:0},'casual',1)[0].set,hot=recommend(it,{feels:30,pop:0},'casual',1)[0].set;
+ assert.deepEqual([cold.top,cold.mid,cold.outer],[tee,swe,coat]);assert.deepEqual([hot.top,hot.mid,hot.outer],[tee,null,null]);assert.ok(note(cold,{feels:-2,pop:0}).includes('tshirt + sweater'));
+ assert.ok(recommend(it,{feels:30,pop:0},'casual',3,coat.id).every(r=>r.set.outer===coat),'shop check always includes the candidate');
+ assert.equal(recommend([swe,it[4]],{feels:10,pop:0}).length,1,'a sweater without a 1st layer is enough');
+ assert.equal(board({top:tee,mid:swe,outer:coat}).match(/<img/g).length,3);
+ // log an outfit, then add the missing 1st layer to it: same entry, rating kept
+ await db.putLog({date:'2026-12-01',slot:'work',ids:{top:swe.id,bottom:it[4].id},rating:4});state.log=await db.logs();state.items=it;
+ const V=document.getElementById('view'),click=s=>V.querySelector(s).click(),set=(k,v)=>{const s=V.querySelector(`[data-c=${k}]`);s.value=v;s.dispatchEvent(new w.Event('change'))};
+ await m.go('diary');while(!V.querySelector('[data-d="2026-12-01"]'))click('[data-m="-1"]');click('[data-d="2026-12-01"]');click('[data-edit]');
+ for(let i=0;i<50&&!V.querySelector('#noed');i++)await new Promise(r=>setTimeout(r,10));
+ assert.equal(V.querySelector('[data-c=mid]').value,swe.id);assert.equal(V.querySelector('#dt').value,'2026-12-01');
+ set('top',tee.id);assert.equal(V.querySelectorAll('#bd img').length,3);click('[data-u=mid]');assert.equal(V.querySelectorAll('#bd img').length,2,'as worn: only the outermost layer');
+ set('outer',coat.id);click('[data-u=outer]');set('top',swe.id);assert.equal(V.querySelector('[data-c=mid]').value,'','a piece is worn once');set('mid',swe.id);set('top',tee.id);
+ click('#logb');let L=[];for(let i=0;i<50&&!L[0]?.ids.mid;i++){await new Promise(r=>setTimeout(r,10));L=await db.logs()}
+ assert.equal(L.length,1);assert.equal(L[0].rating,4);assert.deepEqual(L[0].ids,{bottom:it[4].id,mid:swe.id,outer:coat.id,top:tee.id})}
 console.log('smoke ok, straighten angle',ang);process.exit(0);

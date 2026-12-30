@@ -4,16 +4,16 @@ import {standardize,straighten,toCanvas,dominant,info} from '../image.js';
 import {eraser} from '../editor.js';
 import {LOOKS,SUBS} from '../recommend.js';
 import {cleanItem,cleanLog} from '../validate.js';
-import {KINDS,GROUPS,lenCm} from '../kinds.js';
+import {KINDS,GROUPS,UPPER,layerOf,lenCm} from '../kinds.js';
 import {t} from '../i18n.js';
 import {esc} from '../ui.js';
 const STY=['casual','work','sport','night'],cl=k=>t('cat.'+k);let tab='c',flt='all',G;
 const redo=async el=>{await reload();draw(el)};
 export function mount(el,{go}){G=go;draw(el);if(state.share){const file=state.share;state.share=null;form(null,()=>redo(el),{file})}}
 function draw(el){
-  const acc=tab==='a',list=state.items.filter(i=>(acc?i.cat==='acc':i.cat!=='acc')&&(flt==='all'||(acc?i.sub:i.cat)===flt));
-  const chips=acc?['all',...SUBS.filter(s=>state.items.some(i=>i.sub===s))]:['all','top','outer','bottom','shoes'];
-  const days=localStorage.lastBackup?Math.floor((Date.now()-localStorage.lastBackup)/864e5):null,label=k=>k==='all'?t('all'):acc?t('sub.'+k):cl(k);
+  const acc=tab==='a',list=state.items.filter(i=>(acc?i.cat==='acc':i.cat!=='acc')&&(flt==='all'||(acc?i.sub:layerOf(i))===flt));
+  const chips=acc?['all',...SUBS.filter(s=>state.items.some(i=>i.sub===s))]:['all',...UPPER,'bottom','shoes'];
+  const days=localStorage.lastBackup?Math.floor((Date.now()-localStorage.lastBackup)/864e5):null,label=k=>k==='all'?t('all'):acc?t('sub.'+k):UPPER.includes(k)?t('lay.'+k):cl(k);
   el.innerHTML=`<header><h1>${t('nav.wardrobe')}</h1><p class=mut>${state.items.length} ${t('items')} · ${t('local')}${state.items.length&&(days===null||days>=30)?` · <b style="color:var(--ac)">${t('nobackup')}</b>`:''}</p></header>
   <div class=bar><button class="btn pri" id=add>+ ${t('newp')}</button><button class="btn pri" id=addacc>+ ${t('newa')}</button><button class=btn id=pv>${t('privacy')}</button><button class=btn id=exp>${t('export')}</button><label class=btn style="cursor:pointer">${t('import')}<input type=file id=imp accept=application/json hidden></label>${state.items.length?'':`<button class=btn id=demo>${t('demo')}</button>`}</div>
   <div class=chips><button class="chip ${acc?'':'on'}" data-tab=c>${t('tab.c')}</button><button class="chip ${acc?'on':''}" data-tab=a>${t('tab.a')}</button></div>

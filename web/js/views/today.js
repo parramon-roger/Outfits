@@ -31,7 +31,7 @@ export function mount(el,{go}){
     if(b.dataset.p){S.active=+b.dataset.p;ri=0;save();refresh()}
     else if(b.dataset.t){S.template=b.dataset.t;ri=0;save();fit()}
     else if(b.dataset.n){ri=(ri+ +b.dataset.n+recs.length)%recs.length;fit()}
-    else if(b.dataset.pick){state.outfit=Object.fromEntries(Object.entries(recs[ri].set).filter(([,v])=>v).map(([k,v])=>[k,v.id]));go('outfit')}};
+    else if(b.dataset.pick){state.edit=null;state.outfit=Object.fromEntries(Object.entries(recs[ri].set).filter(([,v])=>v).map(([k,v])=>[k,v.id]));go('outfit')}};
   el.onchange=e=>{if(e.target.id==='look'){S.look=e.target.value;ri=0;save();fit()}};
   $('#loc').onclick=()=>locate().then(p=>addPlace({...p,name:t('here')})).catch(()=>{$('#q').placeholder=t('blocked')});
   $('#f').onsubmit=async e=>{e.preventDefault();const q=$('#q').value.trim();if(!q)return;

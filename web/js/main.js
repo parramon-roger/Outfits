@@ -1,7 +1,7 @@
 import * as cr from './crypto.js';
 import {t,setLang,lang} from './i18n.js';
 import {reload,state} from './state.js';
-const views={today:()=>import('./views/today.js'),wardrobe:()=>import('./views/wardrobe.js'),studio:()=>import('./views/studio.js'),outfit:()=>import('./views/outfit.js'),check:()=>import('./views/check.js'),privacy:()=>import('./views/privacy.js'),diary:()=>import('./views/diary.js')};
+const views={today:()=>import('./views/today.js'),wardrobe:()=>import('./views/wardrobe.js'),outfit:()=>import('./views/outfit.js'),check:()=>import('./views/check.js'),privacy:()=>import('./views/privacy.js'),diary:()=>import('./views/diary.js')};
 const el=document.getElementById('view');let cleanup;
 export async function go(name){
   if(!views[name])name='today';
