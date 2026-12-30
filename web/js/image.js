@@ -1,17 +1,49 @@
-// Photo helpers: loading, background removal, straightening, framing. Clean cut-outs (PNG with transparency) are kept as they are.
-const load=src=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src});
-export async function toCanvas(src){const i=await load(src),c=document.createElement('canvas');c.width=i.width;c.height=i.height;c.getContext('2d').drawImage(i,0,0);return c}
-// Decode a file onto a canvas WITHOUT flattening transparency (a JPEG round-trip would turn transparent pixels black).
-export async function fileCanvas(file,max=1400){const url=URL.createObjectURL(file);
-  try{const i=await load(url),k=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.max(1,i.width*k|0);c.height=Math.max(1,i.height*k|0);c.getContext('2d').drawImage(i,0,0,c.width,c.height);return c}
-  finally{URL.revokeObjectURL(url)}}
+// Photo helpers. A picture with a transparent background is only cropped (and reduced if it is larger than the storage frame): its pixels are never
+// retouched. The background tools below are for opaque photos, and only run when the user asks for them.
+const load=src=>new Promise((res,rej)=>{const url=src instanceof Blob?URL.createObjectURL(src):src,i=new Image(),end=f=>x=>{if(url!==src)URL.revokeObjectURL(url);f(x)};i.onload=end(()=>res(i));i.onerror=end(rej);i.src=url});
+const canvas=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
+const pixels=c=>c.getContext('2d',{willReadFrequently:true}).getImageData(0,0,c.width,c.height).data;
+// Decode a file or data URL onto a canvas WITHOUT flattening transparency (a JPEG round-trip would turn transparent pixels black).
+export async function toCanvas(src,max=Infinity){const i=await load(src),k=Math.min(1,max/Math.max(i.width,i.height)),c=canvas(Math.max(1,Math.round(i.width*k)),Math.max(1,Math.round(i.height*k)));
+  const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(i,0,0,c.width,c.height);return c}
+// Proportions of the silhouette. box = bounding box; ar = its width / height; hood = share of the height above the shoulders (only if it is a hood);
+// hem = where the body ends (sleeves may hang lower); chest = torso width as a share of the box, measured below the armpits.
+export function measure(p,W,H){
+  const A=(x,y)=>p[(y*W+x)*4+3]>40;let x0=W,x1=-1,y0=H,y1=-1;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(A(x,y)){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+  if(x1<0)return null;
+  const w=x1-x0+1,h=y1-y0+1,cx=(x0+x1)>>1,gap=Math.round(w*.15);
+  const span=y=>{let l=x0,r=x1;while(l<r&&!A(l,y))l++;while(r>l&&!A(r,y))r--;return r-l+1};
+  // Contiguous width around the centre line, jumping over the opening of an unbuttoned jacket.
+  const side=(y,d)=>{let x=cx,n=0;while(!A(x,y)&&n<gap){x+=d;n++}if(!A(x,y))return 0;while(x+d>=x0&&x+d<=x1&&A(x+d,y))x+=d;return Math.abs(x-cx)};
+  let top=0;while(top<h&&span(y0+top)<w*.45)top++;
+  const hood=top/h>=.15&&top/h<.5?top/h:0,mid=Math.max(1,Math.round(w*.12));
+  let bot=y1;const body=y=>{for(let x=cx-mid;x<=cx+mid;x++)if(x>=x0&&x<=x1&&A(x,y))return true;return false};while(bot>y0&&!body(bot))bot--;
+  let hem=(bot-y0+1)/h;if(hem-hood<.5)hem=1;
+  const rows=[];for(let k=.45;k<=.95;k+=.02){const y=y0+Math.min(h-1,Math.round((hood+k*(hem-hood))*h)),n=side(y,-1)+side(y,1)+1;if(n>w*.2)rows.push(n/w)}
+  rows.sort((a,b)=>a-b);
+  return{box:[x0,y0,w,h],m:{ar:w/h,hood,hem,chest:rows.length?rows[Math.floor(rows.length*.2)]:.6}}}
 // True if the picture is already a cut-out: transparent corners, or at least 1% transparent pixels.
 export function hasAlpha(c){const W=c.width,H=c.height,d=c.getContext('2d').getImageData(0,0,W,H).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i]<200)n++;
   const corners=[0,(W-1)*4,(H-1)*W*4,((H-1)*W+W-1)*4].filter(k=>d[k+3]<30).length;return corners>=3||n>d.length/4*.01}
-// Simple corner-colour key (fallback when the AI model is unavailable).
-export async function cutout(src,size=320){
-  const img=await load(src),k=size/Math.max(img.width,img.height),c=document.createElement('canvas');
-  c.width=img.width*k|0;c.height=img.height*k|0;const x=c.getContext('2d');x.drawImage(img,0,0,c.width,c.height);
+// Storage frame: a cut-out larger than this is reduced; a smaller one keeps its exact pixels.
+const MAXW=700,MAXH=860,THUMB=360;
+const encode=(c,q)=>new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('encode')),'image/webp',q)); // quality 1 = lossless
+function crop(c,[x,y,w,h],mw,mh){const k=Math.min(1,mw/w,mh/h),o=canvas(Math.max(1,Math.round(w*k)),Math.max(1,Math.round(h*k))),g=o.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(c,x,y,w,h,0,0,o.width,o.height);return o}
+// Canvas -> what the wardrobe stores: tight lossless cut-out, thumbnail for grids, measurements and average colour.
+// `stored` = the picture's own file: if it is already tight and fits the frame, its bytes are kept instead of encoding them again.
+export async function prepare(c,stored){
+  const r=measure(pixels(c),c.width,c.height)||{box:[0,0,c.width,c.height],m:{ar:c.width/c.height,hood:0,hem:1,chest:.6}},tight=stored instanceof Blob&&c.width<=MAXW&&c.height<=MAXH&&c.width-r.box[2]<=2&&c.height-r.box[3]<=2,o=tight?c:crop(c,r.box,MAXW,MAXH);
+  const [cut,thumb]=await Promise.all([tight?stored:encode(o,1),encode(crop(o,[0,0,o.width,o.height],THUMB,THUMB),.85)]);
+  return{cut,thumb,m:{...r.m,opaque:!hasAlpha(c)},color:dominant(o)}}
+// Fill in whatever a stored or imported item lacks. A picture that cannot be read never blocks the rest of the wardrobe.
+export async function complete(i){
+  if(i.m)return i;
+  try{const f=await prepare(await toCanvas(i.cut),i.cut),o={...i,...f};if(i.cutB){const b=await prepare(await toCanvas(i.cutB),i.cutB);o.cutB=b.cut;o.colorB=b.color}return o}
+  catch(e){console.warn('unreadable picture',i.id,e);return{...i,m:{ar:.9,hood:0,hem:1,chest:.6,opaque:false}}}}
+// Simple corner-colour key, for backdrops that peel() cannot follow.
+export function cutout(img,size=1000){
+  const k=size/Math.max(img.width,img.height),c=canvas(img.width*k|0,img.height*k|0),x=c.getContext('2d');x.drawImage(img,0,0,c.width,c.height);
   const d=x.getImageData(0,0,c.width,c.height),p=d.data,W=c.width,H=c.height;
   const cs=[0,(W-1)*4,(H-1)*W*4,((H-1)*W+W-1)*4],bg=[0,1,2].map(j=>cs.reduce((a,i)=>a+p[i+j],0)/4);
   for(let i=0;i<p.length;i+=4){const dd=Math.hypot(p[i]-bg[0],p[i+1]-bg[1],p[i+2]-bg[2]);if(dd<55)p[i+3]=0;else if(dd<80)p[i+3]=(dd-55)*10}
@@ -24,18 +56,6 @@ export function dominant(c){
   const R=r/255,G=g/255,B=b/255,mx=Math.max(R,G,B),mn=Math.min(R,G,B),l=(mx+mn)/2,dl=mx-mn,s=dl?dl/(1-Math.abs(2*l-1)):0;
   let h=0;if(dl){h=mx===R?((G-B)/dl)%6:mx===G?(B-R)/dl+2:(R-G)/dl+4;h=(h*60+360)%360}
   return{hex,h,s,l}}
-// Crop to the garment and centre it on a fixed transparent frame.
-function frame(c){const x=c.getContext('2d'),{width:W,height:H}=c,p=x.getImageData(0,0,W,H).data;let a=W,b=H,e=0,f=0;
-  for(let y=0;y<H;y++)for(let i=0;i<W;i++)if(p[(y*W+i)*4+3]>40){if(i<a)a=i;if(i>e)e=i;if(y<b)b=y;if(y>f)f=y}
-  if(e<a)return c;const w=e-a+1,h=f-b+1,o=document.createElement('canvas');o.width=700;o.height=860;
-  const k=Math.min(600/w,740/h);o.getContext('2d').drawImage(c,a,b,w,h,(700-w*k)/2,(860-h*k)/2,w*k,h*k);return o}
-// Tight crop of the garment (alpha bounding box) so the 2D board can scale pieces by real relative size. Cached per item.
-const TR=new Map();
-export async function trim(it){const src=it.cut||it.photo,k=it.id+src.length;if(TR.has(k)){const v=TR.get(k);it.ar=v.ar;return v.r}
-  const c=await toCanvas(src),W=c.width,H=c.height,a=c.getContext('2d').getImageData(0,0,W,H).data;let x0=W,x1=-1,y0=H,y1=-1;
-  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(a[(y*W+x)*4+3]>40){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
-  let r=src;if(x1>=0&&(x1-x0+1<W||y1-y0+1<H)){const o=document.createElement('canvas');o.width=x1-x0+1;o.height=y1-y0+1;o.getContext('2d').drawImage(c,x0,y0,o.width,o.height,0,0,o.width,o.height);r=o.toDataURL('image/png')}
-  const ar=x1>=0?(x1-x0+1)/(y1-y0+1):W/H;it.ar=ar;TR.set(k,{r,ar});return r}
 // Straighten by symmetry: the rotation (+-maxDeg) that makes the silhouette most mirror-symmetric. Only used if it clearly beats "no rotation".
 export function bestAngle(a,w,h,maxDeg=15){
   let sx=0,sy=0,n=0;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(a[(y*w+x)*4+3]>60){sx+=x;sy+=y;n++}
@@ -78,15 +98,7 @@ export function peel(c){
   const d=c.getContext('2d').getImageData(0,0,c.width,c.height);if(!peelData(d.data,c.width,c.height))return{canvas:c,ok:false};
   const s=solidity(d.data,c.width,c.height);if(s.area<.12||s.area>.95||s.fill<.5)return{canvas:c,ok:false};
   const o=document.createElement('canvas');o.width=c.width;o.height=c.height;o.getContext('2d').putImageData(d,0,0);return{canvas:o,ok:true}}
-// File -> clean transparent cut-out. Pictures that are ALREADY cut out (transparent background) are never touched by background removal,
-// whatever the mode; they are only framed (and straightened if clearly tilted). `info.kept` tells the UI which case happened.
-export const info={kept:false};
-export async function standardize(file,opt){
-  const o={straight:true,mode:'auto',...opt};let c=await fileCanvas(file);info.kept=hasAlpha(c);
-  if(!info.kept){
-    const src=c.toDataURL('image/jpeg',.92);
-    if(o.mode==='flat'){const r=peel(c);c=r.ok?r.canvas:await cutout(src,1000)}
-    else{try{const {removeBackground}=await import('https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/+esm');
-        c=await toCanvas(URL.createObjectURL(await removeBackground(src,{model:'isnet_fp16'})))}
-      catch(e){console.warn('bg removal failed, using colour key',e);c=await cutout(src,1000)}}}
-  if(o.straight)c=straighten(c);return frame(c).toDataURL('image/webp',.92)}
+// AI background removal. Downloads the library and a ~40 MB model the first time, so it only runs from its own button.
+export async function removeBg(c){
+  const {removeBackground}=await import('https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/+esm');
+  return toCanvas(await removeBackground(c.toDataURL('image/jpeg',.92),{model:'isnet_fp16'}))}

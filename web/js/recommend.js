@@ -1,50 +1,63 @@
+// Rule-based stylist. recommend() is a pure function: (items, conditions, occasion) -> ranked outfits. Swap for ML later without touching views.
 import {t} from './i18n.js';
-import {layerOf,UPPER} from './kinds.js';
-// Rule-based stylist. Pure function: (items, conditions, template) -> ranked outfits. Swap for ML later without touching views.
-export const TEMPLATES={casual:'Casual',work:'Work',training:'Training',night:'Going out',travel:'Travel'};
-const TAG={casual:'casual',work:'work',training:'sport',night:'night',travel:'casual'};
+import {LOOKS,formality,nameOf,OCCS,UPPER,layerOf} from './kinds.js';
+import {options} from './ui.js';
 const upperT=f=>f<0?8:f<5?7:f<10?6:f<15?5:f<20?3.5:f<25?2:1;   // wanted warmth of all upper layers together
 const lowerT=f=>f<8?4:f<16?3:f<24?2:1;
-const neutral=i=>[i.color,i.colorB].filter(Boolean).every(c=>c.s<.2);
-export const LOOKS={classic:1,minimalist:1,old_money:1,streetwear:1,sporty:1,smart_casual:1};
-export const SUBS=['watch','scarf','gloves','cap','bag','earrings','bracelet','ring','piercing','sunglasses','other'];
-// palette rule per look: score added to a whole outfit
-const nb=s=>s.filter(i=>!neutral(i)).length;
-const PAL={minimalist:s=>-3*nb(s),old_money:s=>-3*s.filter(i=>[i.color,i.colorB].some(c=>c&&c.s>.45)).length,classic:s=>-2*Math.max(0,nb(s)-1),streetwear:s=>nb(s)};
-function accs(items,set,{feels,pop},look){
+const cols=i=>[i.color,i.colorB].filter(Boolean),neutral=i=>cols(i).every(c=>c.s<.2);
+const hues=(i,a,b)=>cols(i).every(c=>c.s<.2||(c.h>=a&&c.h<=b)),bold=s=>s.filter(i=>!neutral(i)).length,vivid=(s,x)=>s.filter(i=>cols(i).some(c=>c.s>x)).length;
+// Formality range of each occasion, and rule of each style: f = formality range, mix = widest formality gap it accepts, c = colour score of the outfit.
+const RANGE={daily:[1,4],work:[2,5],sport:[1,2],out:[2,5],formal:[4,5],travel:[1,4],home:[1,3],outdoor:[1,3]};
+const RULES={
+ classic:{f:[2,5],c:s=>-2*Math.max(0,bold(s)-1)},
+ minimalist:{f:[2,4],c:s=>-3*bold(s)},
+ old_money:{f:[3,5],c:s=>-3*vivid(s,.45)},
+ smart_casual:{f:[2,4],c:s=>-1.5*Math.max(0,bold(s)-1)},
+ streetwear:{f:[1,3],mix:4,c:s=>bold(s)},
+ sporty:{f:[1,2],c:()=>0},
+ workwear:{f:[2,3],c:s=>-2*s.filter(i=>!hues(i,20,60)&&!hues(i,190,250)).length},
+ preppy:{f:[3,4],c:s=>bold(s)<=2?bold(s):4-bold(s)*2},
+ vintage:{f:[2,4],c:s=>s.filter(i=>!neutral(i)&&hues(i,10,60)).length-2*vivid(s,.65)},
+ gorpcore:{f:[1,3],c:s=>bold(s)===1?2:-2*Math.max(0,bold(s)-2)}};
+const off=(f,[a,b])=>f<a?a-f:f>b?f-b:0;
+function accs(items,set,{feels,pop},occ,look){
   const worn=Object.values(set).filter(Boolean),r={},jw=['watch','bracelet','ring','earrings','piercing'];
-  const sc=a=>(feels<10&&['scarf','gloves','cap'].includes(a.sub)?4:0)+(pop>=50&&a.sub==='bag'?2:0)+(feels>=22&&pop<30&&['sunglasses','cap'].includes(a.sub)?3:0)+(jw.includes(a.sub)?1:0)+(look&&a.looks?.includes(look)?2:0)-(worn.some(w=>clash(a,w))?2:0);
+  const sc=a=>(feels<10&&['scarf','gloves','cap'].includes(a.sub)?4:0)+(pop>=50&&a.sub==='bag'?2:0)+(feels>=22&&pop<30&&['sunglasses','cap'].includes(a.sub)?3:0)+(jw.includes(a.sub)?1:0)+(look&&a.looks.includes(look)?2:0)-(a.occ.includes(occ)?0:3)-(worn.some(w=>clash(a,w))?2:0);
   const c=items.filter(i=>i.cat==='acc').map(a=>[a,sc(a)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]),seen=new Set(),pick=[];
   for(const [a] of c)if(!seen.has(a.sub)&&pick.length<3){seen.add(a.sub);pick.push(a)}
   pick.forEach((a,i)=>r['acc'+(i+1)]=a);return r}
 const SL=['top','mid','outer','bottom','shoes'];
-const hs=i=>[i.color,i.colorB].filter(c=>c&&c.s>=.2).map(c=>c.h),hc=(x,y)=>{const d=Math.min(Math.abs(x-y),360-Math.abs(x-y));return d>35&&d<150};
+const KEEP=150; // best upper and lower halves that get combined: with three upper layers, trying everything would be too slow on a phone
+const hs=i=>cols(i).filter(c=>c.s>=.2).map(c=>c.h),hc=(x,y)=>{const d=Math.min(Math.abs(x-y),360-Math.abs(x-y));return d>35&&d<150};
 export const clash=(a,b)=>hs(a).some(x=>hs(b).some(y=>hc(x,y))); // front and back colours both count
-const KEEP=120; // best halves that get combined: keeps big wardrobes fast now that there are three upper layers
-export function recommend(items,{feels,pop,last={}},tpl='casual',n=3,must=null,look=''){
-  items=items.filter(i=>!i.dirty);
-  const by=k=>items.filter(i=>layerOf(i)===k),opt=k=>[null,...by(k)],tag=TAG[tpl],wet=pop>=50;
-  const own=i=>{const d=last[i.id]?(Date.now()-new Date(last[i.id]))/864e5:99; // rotate: avoid what was just worn
-    return(i.styles?.includes(tag)?3:tpl==='training'?-6:-2)+(look&&i.looks?.includes(look)?3:0)+(d<2?-3:d>30?1:0)};
-  const mix=set=>{let sc=look&&PAL[look]?PAL[look](set):0;for(let a=0;a<set.length;a++)for(let c=a+1;c<set.length;c++)if(clash(set[a],set[c]))sc-=2;return sc};
-  const has=l=>l.filter(x=>x.all.some(i=>i.id===must)),best=l=>{const m=must?has(l):[];return(m.length?m:l).map(x=>({...x,rank:x.sc+mix(x.all)})).sort((a,b)=>b.rank-a.rank).slice(0,KEEP)};
-  // Upper half: any 1st and/or 2nd layer, with or without jacket. Style points are averaged so that extra layers are added for warmth, not for points.
-  // A 1st layer hidden under a 2nd one counts half; a sweater with nothing underneath is possible but less likely.
-  let up=[],low=[];
-  for(const top of opt('top'))for(const mid of opt('mid'))if(top||mid)for(const outer of opt('outer')){const all=[top,mid,outer].filter(Boolean);
-    const warm=(top?top.warmth*(mid?.5:1):0)+(mid?.warmth||0)+(outer?.warmth||0);
-    up.push({set:{top,mid,outer},all,sc:2*all.reduce((a,i)=>a+own(i),0)/all.length-Math.abs(warm-upperT(feels))*2-(top?0:1.5)+(wet&&outer?.rain?3:0)})}
-  const shoes=by('shoes');
-  for(const bottom of by('bottom'))for(const s of shoes.length?shoes:[null]){const all=[bottom,s].filter(Boolean);
-    low.push({set:{bottom,shoes:s},all,sc:all.reduce((a,i)=>a+own(i),0)-Math.abs(bottom.warmth-lowerT(feels))+(wet&&s?.rain?2:0)})}
-  if(must&&!has(up).length&&!has(low).length)return[];
-  up=best(up);low=best(low);
-  const res=[];for(const u of up)for(const l of low)res.push({set:{...u.set,...l.set},score:u.sc+l.sc+mix([...u.all,...l.all])+Math.random()*.5});
-  res.sort((a,b)=>b.score-a.score);const out=[];
-  for(const r of res){if(out.every(p=>SL.filter(k=>p.set[k]?.id!==r.set[k]?.id).length>=2))out.push(r);if(out.length>=n)break}
-  return(out.length?out:res.slice(0,n)).map(r=>({...r,set:{...r.set,...accs(items,r.set,{feels,pop},look)}}));
-}
-export const note=(s,c)=>{const b=[`${t('feels')} ${Math.round(c.feels)}°`],up=UPPER.map(k=>s[k]).filter(Boolean).map(i=>i.name);
+export function recommend(items,{feels,pop,last={}},occ='daily',n=3,must=null,look=''){
+  items=items.filter(i=>i.place!=='laundry');
+  const wet=pop>=50,rule=RULES[look];
+  // A piece on the chair is there to be worn again, so having been worn recently does not count against it.
+  const rotate=i=>{const d=last[i.id]?(Date.now()-new Date(last[i.id]))/864e5:99;return d>30?1:d<2&&i.place!=='chair'?-3:0};
+  // What each piece scores by itself, worked out once; clashes between two pieces are remembered too.
+  const own=i=>({i,f:formality(i),bold:!neutral(i),sc:(i.occ.includes(occ)?3:occ==='sport'?-6:-2)-off(formality(i),RANGE[occ])+rotate(i)+(rule?(i.looks.includes(look)?3:0)-off(formality(i),rule.f):0),hit:new Map()});
+  const pair=(x,y)=>{if(!x.bold||!y.bold)return 0;let v=x.hit.get(y);if(v===undefined)x.hit.set(y,v=clash(x.i,y.i)?2:0);return v};
+  const by=k=>items.filter(i=>layerOf(i)===k).map(own),opt=k=>[null,...by(k)],uT=upperT(feels),lT=lowerT(feels),gap=rule?.mix||2;
+  // Score of a set as a whole: clashes, mixed formality (a blazer with tracksuit trousers) and the colour rule of the style.
+  const whole=l=>{let sc=rule?rule.c(l.map(x=>x.i)):0,lo=5,hi=1;for(let a=0;a<l.length;a++){lo=Math.min(lo,l[a].f);hi=Math.max(hi,l[a].f);for(let b=a+1;b<l.length;b++)sc-=pair(l[a],l[b])}return sc-5*Math.max(0,hi-lo-gap)};
+  const half=(set,sc)=>{const l=Object.values(set).filter(Boolean);return{set,l,sc,rank:sc+whole(l)}},has=h=>h.l.some(x=>x.i.id===must);
+  const best=(hs,must)=>(must?hs.filter(has):hs).sort((a,b)=>b.rank-a.rank).slice(0,KEEP);
+  // The 1st and 2nd layers count as one piece (their average), so layers are added for warmth and not to collect points.
+  // Under a 2nd layer the 1st warms half as much. A sweater with nothing underneath is possible, but less likely.
+  const up=[],low=[],shoes=by('shoes'),O=opt('outer'),M=opt('mid');
+  for(const top of opt('top'))for(const mid of M)if(top||mid){const n=top&&mid?(top.sc+mid.sc)/2:(top||mid).sc-(top?0:1.5),w=(top?top.i.warmth*(mid?.5:1):0)+(mid?mid.i.warmth:0);
+    for(const outer of O)up.push(half({top,mid,outer},n-Math.abs(w+(outer?outer.i.warmth:0)-uT)*2+(outer?outer.sc+(wet&&outer.i.rain?3:0):0)))}
+  for(const bottom of by('bottom'))for(const s of shoes.length?shoes:[null])low.push(half({bottom,shoes:s},bottom.sc-Math.abs(bottom.i.warmth-lT)+(s?s.sc+(wet&&s.i.rain?2:0):0)));
+  const inUp=must&&up.some(has),inLow=must&&low.some(has);if(must&&!inUp&&!inLow)return[];
+  const U=best(up,inUp),L=best(low,inLow),res=[];
+  for(const u of U)for(const l of L){const r={sc:u.sc+l.sc+whole([...u.l,...l.l])+Math.random()*.5};for(const k in u.set)r[k]=u.set[k]&&u.set[k].i;for(const k in l.set)r[k]=l.set[k]&&l.set[k].i;res.push(r)}
+  // The best outfit, then the best one that differs from the chosen ones in at least two pieces.
+  const out=[],apart=(p,r)=>{let d=0;for(const k of SL)if(p[k]!==r[k])d++;return d>=2};
+  while(out.length<n){let best=null;for(const r of res)if((!best||r.sc>best.sc)&&out.every(p=>apart(p,r)))best=r;if(!best)break;out.push(best)}
+  return out.map(({sc,...set})=>({score:sc,set:{...set,...accs(items,set,{feels,pop},occ,look)}}))}
+export const note=(s,c)=>{const b=[`${t('feels')} ${Math.round(c.feels)}°`],up=UPPER.map(k=>s[k]).filter(Boolean).map(nameOf);
   if(c.pop>=50)b.push(s.outer?.rain||s.shoes?.rain?t('n.rain1'):t('n.rain2'));
-  b.push(up.length>1?t('n.under',{a:up.slice(0,-1).join(' + '),b:up.at(-1)}):t('n.plus',{a:up[0],b:s.bottom.name}));return b.join(' · ')};
-export const lookSel=v=>`<select id=look><option value="">${t('look.any')}</option>${Object.keys(LOOKS).map(k=>`<option value=${k} ${v===k?'selected':''}>${t('look.'+k)}</option>`).join('')}</select>`;
+  b.push(up.length>1?t('n.under',{a:up.slice(0,-1).join(' + '),b:up.at(-1)}):t('n.plus',{a:up[0],b:nameOf(s.bottom)}));return b.join(' · ')};
+// The two pickers shared by Today and Outfit.
+export const pickers=S=>`<div class=pick><label>${t('occ')}<select id=occ>${options(OCCS,S.occ,k=>t('occ.'+k))}</select></label><label>${t('look')}<select id=look><option value="">${t('look.any')}</option>${options(LOOKS,S.look,k=>t('look.'+k))}</select></label></div>`;

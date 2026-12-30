@@ -1,48 +1,48 @@
-import {state,save,reload} from '../state.js';import * as db from '../store.js';
-import {recommend,lookSel,TEMPLATES} from '../recommend.js';
+import {state,save,reloadLog,move,today} from '../state.js';import * as db from '../store.js';
+import {recommend,pickers} from '../recommend.js';
 import {board} from '../board.js';
-import {trim} from '../image.js';
-import {UPPER,choices,relayer} from '../kinds.js';
+import {nameOf,UPPER,choices,relayer} from '../kinds.js';
+import {SLOTS as TIMES,KEYS} from '../validate.js';
 import {t,lang} from '../i18n.js';
-import {esc} from '../ui.js';
-const SL=['work','gym','out','home','other'],DEF={work:'work',training:'gym',night:'out'};
-const SLOTS=[...UPPER,'bottom','shoes','acc1','acc2','acc3'];
-const label=k=>k.startsWith('acc')?t(k):UPPER.includes(k)?t('lay.'+k)+(k==='top'?'':' '+t('opt')):t('cat.'+k);
+import {esc,options,toast,undoable} from '../ui.js';
+const SLOT={work:'work',sport:'gym',out:'out',formal:'out',home:'home'},isAcc=k=>k.startsWith('acc');
 export function mount(el,{go}){
-  const S=state.settings,ed=state.log.find(e=>e.id===state.edit),today=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10),slot0=ed?ed.slot:DEF[S.template]||'other';
-  const byId=Object.fromEntries(state.items.map(i=>[i.id,i]));let upTo='all',behind=false;const backs={};
-  const options=k=>{const {usual,other}=choices(state.items,k.startsWith('acc')?'acc':k),o=i=>`<option value="${i.id}" ${state.outfit[k]===i.id?'selected':''}>${esc(i.name)}${i.dirty?' '+t('bugada'):''}</option>`;
-    return`<option value="">${t('none')}</option>${usual.map(o).join('')}${other.length?`<optgroup label="${t('others')}">${other.map(o).join('')}</optgroup>`:''}`};
+  const S=state.settings,slot=()=>SLOT[S.occ]||'other',ed=state.log.find(e=>e.id===state.edit),byId=Object.fromEntries(state.items.map(i=>[i.id,i]));let back=false;
+  const label=k=>isAcc(k)?t(k):UPPER.includes(k)?t('lay.'+k)+(k==='top'?'':' '+t('opt')):t('cat.'+k);
+  const opts=(k,l)=>l.map(i=>`<option value="${i.id}"${state.outfit[k]===i.id?' selected':''}>${esc(nameOf(i))}${i.place==='closet'?'':` (${t('place.'+i.place)})`}</option>`).join('');
+  const pick=k=>{const {usual,other}=choices(state.items,isAcc(k)?'acc':k);return`<label>${label(k)}<select data-c=${k}><option value="">${t('none')}</option>${opts(k,usual)}${other.length?`<optgroup label="${t('others')}">${opts(k,other)}</optgroup>`:''}</select></label>`};
   el.innerHTML=`<header><h1>${t('nav.outfit')}</h1><p class=mut>${t('outfit.sub')}</p></header>
   ${ed?`<div class="card editing"><span>${t('editing',{d:new Intl.DateTimeFormat(lang(),{dateStyle:'long'}).format(new Date(ed.date+'T12:00'))})} · ${t('slot.'+ed.slot)}</span><button class=btn id=noed>${t('cancel')}</button></div>`:''}
-  <div class=ofit><div><div id=bd class=bdbig></div><div id=vw class="chips vw"></div></div><aside class=panel>
-  <div class=chips>${Object.keys(TEMPLATES).map(k=>`<button class="chip ${S.template===k?'on':''}" data-t=${k}>${t('tpl.'+k)}</button>`).join('')}${lookSel(S.look)}</div>
-  <button class="btn pri" id=auto>${t('suggest')}</button>
-  ${SLOTS.map(k=>`<label>${label(k)}<select data-c=${k}>${options(k)}</select></label>`).join('')}
-  <label>${t('date')}<input type=date id=dt value="${ed?ed.date:today}"></label><label>${t('slot')}<select id=sl>${SL.map(k=>`<option value=${k} ${k===slot0?'selected':''}>${t('slot.'+k)}</option>`).join('')}</select></label><button class="btn ${ed?'pri':''}" id=logb>${t(ed?'savech':'logit')}</button></aside></div>`;
+  <div class=ofit><div id=bd class=bdbig></div><aside class=panel>
+  ${pickers(S)}<button class="btn pri" id=auto>${t('suggest')}</button>
+  ${KEYS.map(pick).join('')}
+  <h3>${t(ed?'edit':'logit')}</h3><div class=pick><label>${t('date')}<input type=date id=dt value="${ed?ed.date:today()}"></label><label>${t('slot')}<select id=sl>${options(TIMES,ed?ed.slot:slot(),k=>t('slot.'+k))}</select></label></div>
+  <label class=chk><input type=checkbox id=ch${S.toChair&&!ed?' checked':''}>${t('tochair')}</label><button class="btn pri" id=logb>${t(ed?'savech':'logbtn')}</button></aside></div>`;
   const $=s=>el.querySelector(s);
-  // The board can show every layer side by side, or the look as worn up to one layer (e.g. without the jacket), from the front or from behind.
-  const draw=()=>{const set=Object.fromEntries(Object.entries(state.outfit).map(([k,id])=>[k,byId[id]]).filter(([,v])=>v)),ups=UPPER.filter(k=>set[k]),hasBack=Object.values(set).some(i=>i.cutB);
-    if(ups.length<2||!ups.includes(upTo))upTo='all';if(!hasBack)behind=false;
-    const shown=upTo==='all'?set:Object.fromEntries(Object.entries(set).filter(([k])=>!UPPER.includes(k)||k===upTo));
-    $('#bd').innerHTML=board(shown,behind?backs:null);
-    $('#vw').innerHTML=(ups.length>1?['all',...ups].map(k=>`<button class="chip ${upTo===k?'on':''}" data-u=${k}>${t('v.'+k)}</button>`).join(''):'')+(hasBack?`<button class="chip ${behind?'on':''}" id=fl aria-pressed=${behind}>⇄ ${t('flip')}</button>`:'');
-    const todo=behind?Object.values(set).filter(i=>i.cutB&&!(i.id in backs)):[];
-    if(todo.length)Promise.all(todo.map(async i=>{backs[i.id]=await trim({id:i.id+'|b',cut:i.cutB}).catch(()=>'')})).then(()=>el.contains($('#bd'))&&draw())};
+  // The layers taken off stay off when the board is drawn again.
+  const draw=()=>{const off=[...el.querySelectorAll('[data-l]:checked')].map(x=>x.dataset.l);
+    $('#bd').innerHTML=board(Object.fromEntries(Object.entries(state.outfit).map(([k,id])=>[k,byId[id]]).filter(([,v])=>v)),{turn:true,back});
+    el.querySelectorAll('[data-l]').forEach(x=>x.checked=off.includes(x.dataset.l))};
   const sync=()=>el.querySelectorAll('[data-c]').forEach(s=>s.value=state.outfit[s.dataset.c]||'');
-  $('#vw').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.u)upTo=b.dataset.u;else behind=!behind;draw()};
-  el.querySelectorAll('[data-c]').forEach(s=>s.onchange=()=>{const k=s.dataset.c;
-    if(s.value){for(const x in state.outfit)if(state.outfit[x]===s.value)delete state.outfit[x];state.outfit[k]=s.value}else delete state.outfit[k]; // a piece can only be worn once
+  $('#bd').onclick=e=>{if(e.target.closest('[data-turn]')){back=!back;draw();$('[data-turn]').focus()}};
+  el.querySelectorAll('[data-c]').forEach(s=>s.onchange=()=>{const o=state.outfit,v=s.value;delete o[s.dataset.c];
+    if(v){for(const k in o)if(o[k]===v)delete o[k];o[s.dataset.c]=v} // a piece is worn once
     sync();draw()});
-  el.querySelectorAll('[data-t]').forEach(c=>c.onclick=()=>{S.template=c.dataset.t;save();if(!ed)$('#sl').value=DEF[c.dataset.t]||'other';el.querySelectorAll('[data-t]').forEach(x=>x.classList.toggle('on',x===c))});
+  $('#occ').onchange=e=>{S.occ=e.target.value;save();if(!ed)$('#sl').value=slot()};
   $('#look').onchange=e=>{S.look=e.target.value;save()};
-  $('#auto').onclick=()=>{const [x]=recommend(state.items,state.cond,S.template,1,null,S.look||'');if(!x)return;
-    state.outfit=Object.fromEntries(Object.entries(x.set).filter(([,v])=>v).map(([k,v])=>[k,v.id]));sync();draw()};
+  $('#auto').onclick=()=>{const [x]=recommend(state.items,state.cond,S.occ,1,null,S.look);if(!x)return toast(t('needitems'));
+    state.outfit=Object.fromEntries(Object.entries(x.set).filter(([,v])=>v).map(([k,v])=>[k,v.id]));
+    sync();draw()};
   if(ed)$('#noed').onclick=()=>{state.edit=null;state.outfit={};go('diary')};
-  $('#logb').onclick=async()=>{const date=$('#dt').value,slot=$('#sl').value,id=date+'|'+slot,old=state.log.find(e=>e.id===id);
-    if(!date||!Object.keys(state.outfit).length||(old&&old.id!==ed?.id&&!confirm(t('replace'))))return;
-    await db.putLog({template:S.template,look:S.look||'',rating:0,...ed,id,date,slot,ids:relayer(state.outfit,byId)});
-    if(ed&&ed.id!==id)await db.delLog(ed.id);
-    state.edit=null;await reload();go('diary')};
+  // The pieces are on the chair now only if the outfit was worn today.
+  $('#dt').onchange=()=>{$('#ch').checked=S.toChair&&!ed&&$('#dt').value===today()};
+  $('#ch').onchange=()=>{if(!ed&&$('#dt').value===today()){S.toChair=$('#ch').checked;save()}};
+  $('#logb').onclick=async()=>{const o=relayer(state.outfit,byId),date=$('#dt').value,sl=$('#sl').value;if(!Object.keys(o).length||!date)return toast(t('nothing'));
+    const id=date+'|'+sl,old=state.log.find(e=>e.id===id&&e!==ed);
+    await db.putLog({template:S.occ,look:S.look,rating:0,...ed,id,date,slot:sl,ids:o});if(ed&&ed.id!==id)await db.delLog(ed.id);state.edit=null;
+    const m=$('#ch').checked?await move([...UPPER,'bottom','shoes'].map(k=>o[k]),'chair'):{n:0};await reloadLog();go('diary');
+    // Undo puts back the outfit as it was before editing it, and the one that was replaced.
+    if(ed||old)undoable(t(old?'replaced':'edited'),async()=>{await m.undo?.();await db.delLog(id);for(const e of [ed,old])if(e)await db.putLog(e);await reloadLog();if(location.hash==='#diary')go('diary')});
+    else m.n?undoable(t('movedchair',{n:m.n}),m.undo):toast(t('logdone'))};
   draw();
 }
