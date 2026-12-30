@@ -4,8 +4,6 @@ Minimal, Nothing / Teenage-Engineering-inspired web app that shows the weather, 
 
 Static PWA: no build step, no backend, no accounts. Runs on phone and PC, and on a Raspberry Pi touchscreen later. UI in Catalan (default) and English.
 
-![Outfit drawn to scale](docs/screenshots/360-outfit.webp)
-
 ## Screens
 - **Today**: current weather and the next hours for up to 3 places. Pick an occasion and a style and get 3 ranked outfits.
 - **Outfit**: build or adjust an outfit, with the clothes at real relative scale and a frame each for shoes and accessories. Up to three layers, all optional: 1st (T-shirt, shirt), 2nd (sweater, hoodie) and coat. Switches take off the coat or the 2nd layer to show what is underneath, and "Back" shows the look from behind. Log what you wear.
